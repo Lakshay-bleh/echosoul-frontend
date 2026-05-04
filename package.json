@@ -1,0 +1,36 @@
+{
+  "name": "ai-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "clean": "node -e \"require('./scripts/clean-artifacts.cjs').cleanArtifacts(process.cwd())\"",
+    "dev": "node scripts/run-dev.cjs",
+    "dev:stack": "powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/dev-ai-stack.ps1",
+    "restart": "powershell -NoProfile -ExecutionPolicy Bypass -File ../scripts/dev-ai-stack.ps1",
+    "dev:stack:sh": "bash ../scripts/dev-ai-stack.sh",
+    "dev:turbo": "node scripts/run-dev.cjs --turbo",
+    "dev:clean": "npm run dev",
+    "build": "npm run clean && next build",
+    "build:clean": "npm run build",
+    "start": "node scripts/run-start.cjs",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.100.6",
+    "firebase": "^11.10.0",
+    "next": "15.3.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "15.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

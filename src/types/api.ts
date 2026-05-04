@@ -1,0 +1,485 @@
+export type PersonaKind = "LOVED_ONE" | "COMPANION";
+
+export type CompanionStyle =
+  | "WARM_MOTHER"
+  | "PROTECTIVE_FATHER"
+  | "WISE_MENTOR"
+  | "PLAYFUL_FRIEND"
+  | "SOFT_PARTNER"
+  | "MOTIVATIONAL_COACH";
+
+/** One voice profile per persona — `GET|PUT|DELETE /personas/:id/voice-profile`. */
+export type VoiceProfile = {
+  id: string;
+  userId: string;
+  personaId: string;
+  name: string;
+  sampleUrl: string | null;
+  provider: string | null;
+  settings: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+export type Persona = {
+  id: string;
+  userId: string;
+  kind: PersonaKind;
+  name: string;
+  description: string | null;
+  promptTemplate: string;
+  initialGreeting: string;
+  companionStyle?: CompanionStyle | null;
+  speechPatterns?: string | null;
+  vocabularyCadence?: string | null;
+  humorEmotionalTone?: string | null;
+  topicsValues?: string | null;
+  avoidBoundaries?: string | null;
+  samplePhrases?: string | null;
+  relationship?: string | null;
+  avatarUrl?: string | null;
+  voicePitch?: string | null;
+  voicePace?: string | null;
+  voiceAccent?: string | null;
+  voiceRegion?: string | null;
+  voiceLanguages?: string | null;
+  voiceSampleUrl?: string | null;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ConversationWithPersona = {
+  id: string;
+  userId: string;
+  personaId: string;
+  title: string | null;
+  channel: string;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+  persona: { id: string; name: string };
+};
+
+export type MessageRole = "USER" | "ASSISTANT" | "SYSTEM";
+
+export type Message = {
+  id: string;
+  conversationId: string;
+  role: MessageRole;
+  content: string;
+  createdAt: string;
+};
+
+export type PaginatedMessages = {
+  items: Message[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+};
+
+export type ChatReply = {
+  reply: string;
+  messageId: string;
+  conversationId: string;
+};
+
+export type UserMemoryType =
+  | "TEXT"
+  | "IMAGE"
+  | "VIDEO"
+  | "AUDIO"
+  | "SCREENSHOT"
+  | "NOTE"
+  | "IMPORTED_CHAT";
+
+export type ApiMediaType = "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT";
+
+export type MemoryMedia = {
+  id: string;
+  url: string;
+  mimeType: string;
+  mediaType: ApiMediaType;
+  thumbnailUrl: string | null;
+};
+
+export type MemoryInsight = {
+  id: string;
+  memoryId: string;
+  summary: string;
+  sentiment: number | null;
+  keywords: string[];
+  people: string[];
+  confidence: number;
+  createdAt: string;
+};
+
+export type MemoryNote = {
+  id: string;
+  memoryId: string;
+  userId: string;
+  content: string;
+  createdAt: string;
+};
+
+export type UserMemory = {
+  id: string;
+  userId: string;
+  personaId: string | null;
+  persona?: { id: string; name: string } | null;
+  title: string | null;
+  description: string | null;
+  contentText: string;
+  type: UserMemoryType;
+  mediaId: string | null;
+  media?: MemoryMedia | null;
+  emotionTags: string[];
+  peopleMentioned: string[];
+  memoryDate: string;
+  location: string | null;
+  source: string | null;
+  isFavorite: boolean;
+  isArchived: boolean;
+  deletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type UserMemoryDetail = UserMemory & {
+  insights: MemoryInsight[];
+  notes: MemoryNote[];
+};
+
+export type PaginatedUserMemories = {
+  items: UserMemory[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+};
+
+export type JournalEntry = {
+  id: string;
+  userId: string;
+  title: string;
+  content: string;
+  moodScore: number | null;
+  tags: string[];
+  aiSummary: string | null;
+  pinned: boolean;
+  deletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PaginatedJournal = {
+  items: JournalEntry[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+};
+
+export type DashboardOverview = {
+  greetingName: string | null;
+  recentConversations: Array<{
+    id: string;
+    title: string | null;
+    updatedAt: string;
+    personaName: string;
+  }>;
+  memoryHighlight: {
+    id: string;
+    title: string | null;
+    memoryDate: string;
+    type: string;
+    preview: string;
+    hasMedia?: boolean;
+    mediaPreviewUrl?: string | null;
+    mimeType?: string | null;
+  } | null;
+  journalStreak: number;
+  memoryStreak: number;
+  moodTrend: Array<{ date: string; avgMood: number; count: number }>;
+  emotionalTrendWeek: Array<{ date: string; avgSentiment: number | null }>;
+  emotionalWeek: {
+    toneSummary: string;
+    userMessagesTotal: number;
+    userMessagesScored: number;
+    avgSentiment: number | null;
+    positiveCount: number;
+    neutralCount: number;
+    negativeCount: number;
+  };
+  echoSoulGrowth: {
+    empathyScore: number;
+    styleConsistency: number;
+    memoryDepth: number;
+    uniqueness: number;
+    responseWarmth: number;
+  };
+  growthScoreExplanation: string;
+  topMentionedPerson: { name: string; count: number } | null;
+  topRecurringTopic: { label: string; count: number } | null;
+  moodSummary: string;
+  breakthroughMoment: {
+    kind: "journal" | "memory";
+    title: string;
+    detail: string;
+    at: string;
+  } | null;
+  weeklyActivity: number[];
+  stats: {
+    conversationCount: number;
+    memoryCount: number;
+    journalCount: number;
+    messageCount: number;
+  };
+  recentJournals: Array<{
+    id: string;
+    title: string;
+    createdAt: string;
+    moodScore: number | null;
+  }>;
+  communityUpdates: Array<{ id: string; title: string; body: string }>;
+  lookbackMemory: {
+    id: string;
+    title: string | null;
+    savedAt: string;
+    preview: string;
+  } | null;
+};
+
+export type DetectiveNodeKind = "MEMORY" | "JOURNAL" | "CHAT";
+
+export type DashboardDetectiveNode = {
+  key: string;
+  kind: DetectiveNodeKind;
+  label: string;
+  sublabel: string | null;
+  at: string;
+  href: string;
+  mapX: number;
+  mapY: number;
+  hasMedia?: boolean;
+  memoryType?: string | null;
+};
+
+export type DetectiveThreadKind = "proximity" | "same_day";
+
+export type DashboardDetectiveEdge = {
+  fromKey: string;
+  toKey: string;
+  thread: DetectiveThreadKind;
+};
+
+export type DashboardConnectionMap = {
+  nodes: DashboardDetectiveNode[];
+  edges: DashboardDetectiveEdge[];
+};
+
+export type DashboardHeatmapDay = {
+  date: string;
+  chat: number;
+  memories: number;
+  journal: number;
+  community: number;
+};
+
+export type CrisisResourcesResponse = {
+  disclaimer: string;
+  regions: Array<{
+    code: string;
+    label: string;
+    hotlines: Array<{
+      name: string;
+      phone?: string;
+      url?: string;
+      detail?: string;
+    }>;
+  }>;
+};
+
+export type MoodTransitionPoint = {
+  date: string;
+  avgMood: number | null;
+  entryCount: number;
+};
+
+export type MoodFrequencyBucket = {
+  bucket: string;
+  min: number;
+  max: number;
+  count: number;
+};
+
+export type UsageSummary = {
+  isPremium: boolean;
+  messagesToday: number;
+  messagesLimit: number | null;
+  memoriesCount: number;
+  memoriesLimit: number | null;
+};
+
+/** One row in `GET /community/posts` — shared Circles feed. */
+export type CommunityAuthor = {
+  id: string;
+  displayName: string;
+  handle: string | null;
+};
+
+export type CommunityPost = {
+  id: string;
+  authorId: string;
+  authorDisplayName: string;
+  /** Structured author shape (new). Older clients can still use authorDisplayName. */
+  author?: CommunityAuthor;
+  title: string | null;
+  body: string;
+  /** Optional space tag (lounge / stories / wellbeing / support / …). */
+  space?: string | null;
+  /** Hashtags (lower-cased, no leading #). */
+  tags?: string[];
+  /** Optional public media URL. */
+  mediaUrl?: string | null;
+  /** Engagement counters (new fields — fall back to 0 if absent). */
+  likeCount?: number;
+  commentCount?: number;
+  likedByMe?: boolean;
+  createdAt: string;
+  isMine: boolean;
+};
+
+export type PaginatedCommunityPosts = {
+  items: CommunityPost[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+};
+
+export type CommunityComment = {
+  id: string;
+  postId: string;
+  body: string;
+  author: CommunityAuthor;
+  createdAt: string;
+  isMine: boolean;
+};
+
+export type PaginatedCommunityComments = {
+  items: CommunityComment[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+};
+
+export type CommunityLikeResponse = {
+  liked: boolean;
+  likeCount: number;
+};
+
+/** `GET /integrations/spotify/status` */
+export type SpotifyIntegrationStatus = {
+  configured: boolean;
+  connected: boolean;
+  spotifyUserId: string | null;
+  displayName: string | null;
+  email: string | null;
+  nowPlaying: { track: string; artist: string } | null;
+};
+
+export type SettingsOverview = {
+  profile: {
+    id: string;
+    email: string | null;
+    displayName: string | null;
+    username: string | null;
+    bio: string | null;
+  };
+  preferences: {
+    userId: string;
+    empathyLevel: number;
+    toneStyle: string;
+    responseWarmth: number;
+    memoryRecallIntensity: number;
+    allowLearnFromChats: boolean;
+    emailNotif: boolean;
+    reminderNotif: boolean;
+    dailyCheckIn: boolean;
+    retentionDays: number | null;
+    wallpaperDashboardUrl?: string | null;
+    wallpaperChatUrl?: string | null;
+    appearanceOverlay?: number;
+    appearancePattern?: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  billing: {
+    plan: string;
+    status: string;
+    currentPeriodEnd: string | null;
+    upgradeUrl: string;
+    invoicesPlaceholder: boolean;
+  };
+};
+
+// ---------- admin / feedback / behavior ----------
+export type BugReport = {
+  id: string;
+  userId: string;
+  page: string | null;
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  title: string | null;
+  body: string;
+  status: "OPEN" | "TRIAGED" | "IN_PROGRESS" | "FIXED" | "WONT_FIX";
+  userAgent: string | null;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  user?: { id: string; email: string | null; displayName: string | null; username: string | null };
+};
+
+export type PaginatedBugs = {
+  items: BugReport[];
+  page: number;
+  limit: number;
+  total: number;
+};
+
+export type AdminFeedbackRow = {
+  id: string;
+  userId: string;
+  personaId: string | null;
+  messageId: string | null;
+  rating: "UP" | "DOWN" | "PERFECT" | "OFF";
+  tags: string | null;
+  note: string | null;
+  createdAt: string;
+  user?: { id: string; email: string | null; displayName: string | null };
+};
+
+export type PaginatedAdminFeedback = {
+  items: AdminFeedbackRow[];
+  page: number;
+  limit: number;
+  total: number;
+};
+
+export type BehaviorSummary = {
+  windowDays: number;
+  uniqueUsers: number;
+  eventTypes: { eventType: string; count: number }[];
+};
+
+/** Whoami contains role + email so the admin tab can be hidden. */
+export type WhoAmI = {
+  id: string;
+  email: string | null;
+  displayName: string | null;
+  username: string | null;
+  bio: string | null;
+  role: "USER" | "ADMIN" | "MODERATOR";
+};
