@@ -14,7 +14,6 @@ import { ConversationSidebar } from "@/components/ops/conversation-sidebar";
 import { useAuth } from "@/contexts/auth-context";
 import { usePersonalization } from "@/contexts/personalization-context";
 
-const RAIL_W = "16rem"; // matches --es-rail-w; using fixed Tailwind class for older browsers too
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

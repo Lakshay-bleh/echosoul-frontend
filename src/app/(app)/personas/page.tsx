@@ -138,7 +138,7 @@ export default function PersonasPage() {
                 Create your first persona
               </Link>
               <p className="mx-auto mt-5 max-w-xl text-xs leading-relaxed text-[var(--es-text-muted)]">
-                Start with how they speak and one line they'd use to greet you — refine later.
+                Start with how they speak and one line they&apos;d use to greet you — refine later.
               </p>
             </>
           ) : null}

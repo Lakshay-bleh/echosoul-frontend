@@ -60,7 +60,6 @@ function Ic({ d, size = 18 }: { d: string; size?: number }) {
 }
 const I_HEART = "M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z";
 const I_LEAF = "M11 20A7 7 0 014 13c0-7 9-11 16-11 0 7-4 16-11 16zM4 13s4 0 7 3";
-const I_MOON = "M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z";
 const I_BOOK = "M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2zM22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z";
 const I_CHART = "M3 3v18h18 M7 14l4-4 4 4 5-6";
 const I_SHIELD = "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z";
@@ -161,7 +160,7 @@ function MoodLine({ points }: { points: MoodTransitionPoint[] }) {
 
   const chart = useMemo(() => {
     if (valid.length === 0) {
-      return { path: "", circles: [], yTicks: [2, 5, 8] as number[], yAt: (_: number) => pad.t + innerH / 2 };
+      return { path: "", circles: [], yTicks: [2, 5, 8] as number[], yAt: (_v: number) => pad.t + innerH / 2 };
     }
     const n = valid.length;
     const xs = valid.map((_, i) => pad.l + innerW * (n === 1 ? 0.5 : i / (n - 1)));
@@ -279,7 +278,7 @@ function TodayPanel({ uid }: { uid: string | null }) {
             <h3 className="text-sm font-semibold tracking-wide">How are you, today?</h3>
           </div>
           <p className="mt-1 text-sm text-[var(--es-text-soft)]">
-            Three small invitations. Pick one, skip the rest. There's no wrong way.
+            Three small invitations. Pick one, skip the rest. There&apos;s no wrong way.
           </p>
           <ul className="mt-4 grid gap-2 sm:grid-cols-3">
             <li>
@@ -390,7 +389,7 @@ function VentPanel({ uid }: { uid: string | null }) {
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">Reflection</p>
           <p className="mt-2 whitespace-pre-wrap text-[14.5px] leading-relaxed text-[var(--es-text-soft)]">{reply}</p>
           <p className="mt-3 text-[11px] text-[var(--es-text-faint)]">
-            Not stored. Refresh the page and it's gone.
+            Not stored. Refresh the page and it&apos;s gone.
           </p>
         </div>
       ) : null}
@@ -494,7 +493,7 @@ function CrisisPanel() {
       <div className="es-card rounded-2xl p-4 text-sm text-[var(--es-text-muted)]">
         <p className="font-medium text-[var(--es-text)]">In-app help</p>
         <p className="mt-1">
-          When a chat message matches simple risk phrases, EchoSoul shows a non-clinical banner with a link to this page. That is not real-time crisis detection — contact emergency services if you're in danger.
+          When a chat message matches simple risk phrases, EchoSoul shows a non-clinical banner with a link to this page. That is not real-time crisis detection — contact emergency services if you&apos;re in danger.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/resources" className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium">More resources</Link>
@@ -525,7 +524,7 @@ export function WellbeingSpace() {
         <p className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">WELLBEING</p>
         <h1 className="es-text-gradient mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">A quiet room you can step into</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--es-text-soft)]">
-          Nothing here replaces care from a professional. Use what helps; ignore what doesn't.
+          Nothing here replaces care from a professional. Use what helps; ignore what doesn&apos;t.
         </p>
       </header>
 

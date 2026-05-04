@@ -213,7 +213,7 @@ function StepHeader({ index, total, title, blurb }: { index: number; total: numb
   );
 }
 
-function ProgressBar({ index, total, onJump }: { index: number; total: number; onJump: (i: number) => void }) {
+function ProgressBar({ index, total: _total, onJump }: { index: number; total: number; onJump: (i: number) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
       {STEPS.map((s, i) => (

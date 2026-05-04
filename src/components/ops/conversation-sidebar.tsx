@@ -10,7 +10,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiJson } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
-import type { ConversationWithPersona, WhoAmI } from "@/types/api";
+import type { ConversationWithPersona } from "@/types/api";
 
 const NAV: { href: string; label: string }[] = [
   { href: "/dashboard", label: "Home" },

@@ -338,7 +338,7 @@ export default function JournalDetailPage() {
                 {j.aiSummary}
               </p>
               <p className="mt-3 text-[10px] text-emerald-200/60">
-                EchoSoul does not provide therapy or medical advice. If you're in crisis, contact local emergency services.
+                EchoSoul does not provide therapy or medical advice. If you&apos;re in crisis, contact local emergency services.
               </p>
             </section>
           ) : null}

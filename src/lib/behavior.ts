@@ -75,7 +75,7 @@ function isEnabledRaw(): boolean {
 function createTracker(): Tracker {
   const session = getSession();
   let enabled = isEnabledRaw();
-  let queue: EventInput[] = [];
+  const queue: EventInput[] = [];
   let timer: number | null = null;
   let bound = false;
   let lastVisibilityTs = Date.now();

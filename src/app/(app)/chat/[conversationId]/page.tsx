@@ -301,47 +301,6 @@ function pickQuickReplies(p: Persona | null | undefined): string[] {
   return out.slice(0, 4);
 }
 
-function EmptyHero({ shortName, onPick }: { shortName: string; onPick: (t: string) => void }) {
-  const chips = [
-    "How are you feeling today?",
-    "Help me reflect on my week",
-    "Walk me through what's on my mind",
-    "Suggest a small grounding exercise",
-  ];
-  return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center gap-6 px-4 py-10 text-center">
-      <div
-        className="flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold text-white"
-        style={{
-          background:
-            "linear-gradient(135deg, var(--es-brand-1), var(--es-brand-2) 55%, var(--es-brand-3))",
-          boxShadow: "var(--es-brand-glow)",
-        }}
-      >
-        {shortName.slice(0, 2).toUpperCase()}
-      </div>
-      <h2 className="es-text-gradient text-2xl font-semibold tracking-tight">
-        How can I be with you today?
-      </h2>
-      <p className="max-w-md text-sm text-[var(--es-text-soft)]">
-        This space is private. Nothing changes in your account until you press send.
-      </p>
-      <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
-        {chips.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => onPick(c)}
-            className="es-card-strong rounded-xl px-4 py-3 text-left text-sm text-[var(--es-text)] transition hover:border-[var(--es-border-accent)]"
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function ChatPage() {
   const params = useParams<{ conversationId?: string | string[] }>();
   const conversationId = normalizeConversationId(params.conversationId);
@@ -363,7 +322,6 @@ export default function ChatPage() {
   const [titleEditing, setTitleEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [quietMode, setQuietMode] = useState(false);
-  const [showSnapshot, setShowSnapshot] = useState(false);
   const [olderMessages, setOlderMessages] = useState<Message[]>([]);
   const [olderPage, setOlderPage] = useState(1);
   const [loadingOlder, setLoadingOlder] = useState(false);
