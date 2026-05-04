@@ -112,6 +112,11 @@ async function proxyRequest(req: NextRequest, segments: string[] | undefined) {
   try {
     const upstream = await fetchUpstream(upstreamUrl, init);
     const resHeaders = new Headers(upstream.headers);
+    // Node.js fetch auto-decompresses gzip/br bodies but may keep Content-Encoding in the
+    // headers object. Forwarding a decoded body with Content-Encoding: gzip causes
+    // ERR_CONTENT_DECODING_FAILED in the browser ("Failed to fetch" in JS).
+    resHeaders.delete("content-encoding");
+    resHeaders.delete("content-length"); // stale after decompression; let browser re-measure
     return new NextResponse(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
