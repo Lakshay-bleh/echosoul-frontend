@@ -121,44 +121,48 @@ function MemoriesPageContent() {
     },
   });
 
-  const tabClass = (active: boolean) =>
-    `relative flex-1 py-3 text-center text-sm font-medium transition ${
-      active ? "text-rose-100" : "text-[var(--es-text)]0 hover:text-slate-300"
-    }`;
-
-  const tabUnderline = (active: boolean) =>
-    active ? "absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-rose-400" : "";
-
   return (
     <div className="-mx-4 flex min-h-[calc(100vh-8rem)] flex-col sm:mx-0">
-      {/* Google Photos–style top chrome (dark theme) */}
-      <div className="sticky top-0 z-20 border-b border-white/10 bg-[var(--es-overlay)] px-4 pb-0 pt-1 backdrop-blur-md supports-backdrop-filter:bg-[var(--es-overlay)] sm:rounded-t-2xl sm:border sm:border-b-0 sm:border-white/10">
-        <div className="flex border-b border-white/10">
+      {/* Page header chrome */}
+      <div className="sticky top-0 z-20 border-b border-[var(--es-border)] bg-[var(--es-overlay)] px-4 pb-0 pt-4 backdrop-blur-md supports-backdrop-filter:bg-[var(--es-overlay)] sm:rounded-t-2xl sm:border sm:border-b-0 sm:border-[var(--es-border)]">
+
+        {/* Main tab row: Library / Capsules */}
+        <div className="mb-4 flex items-center gap-2">
           <Link
             href={memoriesListHref("library", view, personaFilter)}
-            className={`relative flex-1 ${tabClass(mainTab === "library")}`}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              mainTab === "library"
+                ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
+            }`}
           >
             Library
-            <span className={tabUnderline(mainTab === "library")} />
           </Link>
           <Link
             href={memoriesListHref("capsules", "gallery", personaFilter)}
-            className={`relative flex-1 ${tabClass(mainTab === "capsules")}`}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              mainTab === "capsules"
+                ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
+            }`}
           >
             Capsules
-            <span className={tabUnderline(mainTab === "capsules")} />
           </Link>
         </div>
 
         {mainTab === "library" ? (
           <>
-            <div className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
+            {/* Header row: title + search + add */}
+            <div className="flex flex-wrap items-center gap-3 pb-3 sm:flex-nowrap">
               <div className="min-w-0 shrink-0">
-                <h1 className="text-lg font-normal tracking-tight text-[var(--es-text)] sm:text-xl">Photos</h1>
-                <p className="text-[11px] text-[var(--es-text)]0">
-                  PRIVATE LIBRARY · {personaFilter ? "Album" : "All"}
+                <h1 className="text-2xl font-bold tracking-tight text-[var(--es-text)]">
+                  {personaFilter ? "Album" : "Memories"}
+                </h1>
+                <p className="text-sm text-[var(--es-text-soft)]">
+                  Private library · {personaFilter ? "Filtered" : "All photos"}
                 </p>
               </div>
+
               <div className="order-3 flex min-w-0 flex-1 basis-full sm:order-0 sm:basis-auto">
                 <label className="sr-only" htmlFor="memories-search">
                   Search library
@@ -169,10 +173,11 @@ function MemoriesPageContent() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search your library"
-                  className="h-10 w-full rounded-full border border-white/10 bg-slate-900/80 px-4 text-sm text-[var(--es-text)] outline-none ring-rose-400/0 transition placeholder:text-slate-600 focus:border-rose-400/35 focus:ring-2 focus:ring-rose-400/25"
+                  className="h-11 w-full rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-5 py-3 text-sm text-[var(--es-text)] outline-none transition placeholder:text-[var(--es-text-faint)] focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20"
                   autoComplete="off"
                 />
               </div>
+
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {view === "gallery" && !personaFilter ? (
                   <button
@@ -181,10 +186,10 @@ function MemoriesPageContent() {
                       setSelectionMode((v) => !v);
                       setSelectedIds(new Set());
                     }}
-                    className={`hidden rounded-full px-3 py-2 text-xs font-medium sm:inline-flex ${
+                    className={`hidden rounded-full px-4 py-2 text-sm font-semibold transition sm:inline-flex ${
                       selectionMode
-                        ? "bg-rose-500/25 text-rose-100 ring-1 ring-rose-400/30"
-                        : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                        ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                        : "border border-[var(--es-border)] text-[var(--es-text-soft)] hover:border-violet-500/40"
                     }`}
                   >
                     {selectionMode ? "Done" : "Select"}
@@ -192,22 +197,23 @@ function MemoriesPageContent() {
                 ) : null}
                 <Link
                   href={newMemoryHref}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500 text-xl font-light leading-none text-white shadow-md shadow-rose-900/40 transition hover:bg-rose-400"
-                  aria-label="Add"
-                  title="Add"
+                  className="flex h-10 items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 transition hover:opacity-90"
+                  aria-label="Add memory"
+                  title="Add memory"
                 >
-                  +
+                  + Add memory
                 </Link>
               </div>
             </div>
 
+            {/* Persona filter chips */}
             <div className="flex gap-2 overflow-x-auto pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Link
                 href={memoriesListHref("library", view, "")}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
                   !personaFilter
-                    ? "bg-white/10 text-white"
-                    : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                 }`}
               >
                 All
@@ -216,10 +222,10 @@ function MemoriesPageContent() {
                 <Link
                   key={p.id}
                   href={memoriesListHref("library", view, p.id)}
-                  className={`max-w-40 shrink-0 truncate rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  className={`max-w-40 shrink-0 truncate rounded-full px-4 py-2 text-sm font-semibold transition ${
                     personaFilter === p.id
-                      ? "bg-rose-500/25 text-rose-50 ring-1 ring-[var(--es-border-accent)]"
-                      : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                      ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                      : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                   }`}
                   title={p.name}
                 >
@@ -228,53 +234,66 @@ function MemoriesPageContent() {
               ))}
             </div>
 
-            <div className="flex border-t border-white/10">
+            {/* Sub-view tabs: Photos / Timeline / Trash */}
+            <div className="flex gap-2 border-t border-[var(--es-border)] pt-3 pb-3">
               <Link
                 href={memoriesListHref("library", "gallery", personaFilter)}
-                className={`relative flex-1 ${tabClass(view === "gallery")}`}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  view === "gallery"
+                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
+                }`}
               >
                 Photos
-                <span className={tabUnderline(view === "gallery")} />
               </Link>
               <Link
                 href={memoriesListHref("library", "timeline", personaFilter)}
-                className={`relative flex-1 ${tabClass(view === "timeline")}`}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  view === "timeline"
+                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
+                }`}
               >
                 Timeline
-                <span className={tabUnderline(view === "timeline")} />
               </Link>
               <Link
                 href={memoriesListHref("library", "trash", personaFilter)}
-                className={`relative flex-1 ${tabClass(view === "trash")}`}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  view === "trash"
+                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
+                }`}
               >
                 Trash
-                <span className={tabUnderline(view === "trash")} />
               </Link>
             </div>
           </>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-4">
+            {/* Capsules header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--es-border)] py-4">
               <div>
-                <h1 className="text-lg font-normal tracking-tight text-[var(--es-text)] sm:text-xl">Capsules</h1>
-                <p className="text-[11px] text-[var(--es-text)]0">Themed bundles · same memory center</p>
+                <h1 className="text-2xl font-bold tracking-tight text-[var(--es-text)]">Capsules</h1>
+                <p className="text-sm text-[var(--es-text-soft)]">Themed bundles · same memory center</p>
               </div>
               <Link
                 href={newMemoryHref}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500 text-xl font-light leading-none text-white shadow-md shadow-rose-900/40 transition hover:bg-rose-400"
+                className="flex items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 transition hover:opacity-90"
                 aria-label="Add memory"
                 title="Add memory"
               >
-                +
+                + Add memory
               </Link>
             </div>
+
+            {/* Capsules persona chips */}
             <div className="flex gap-2 overflow-x-auto pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Link
                 href={memoriesListHref("capsules", "gallery", "")}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
                   !personaFilter
-                    ? "bg-white/10 text-white"
-                    : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                 }`}
               >
                 All
@@ -283,10 +302,10 @@ function MemoriesPageContent() {
                 <Link
                   key={p.id}
                   href={memoriesListHref("capsules", "gallery", p.id)}
-                  className={`max-w-40 shrink-0 truncate rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                  className={`max-w-40 shrink-0 truncate rounded-full px-4 py-2 text-sm font-semibold transition ${
                     personaFilter === p.id
-                      ? "bg-rose-500/25 text-rose-50 ring-1 ring-[var(--es-border-accent)]"
-                      : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                      ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                      : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                   }`}
                   title={p.name}
                 >
@@ -298,8 +317,9 @@ function MemoriesPageContent() {
         )}
       </div>
 
+      {/* Content area */}
       <div
-        className={`flex-1 px-0 pt-2 sm:px-0 ${
+        className={`flex-1 px-0 pt-4 sm:px-0 ${
           mainTab === "library" &&
           selectionMode &&
           selectedIds.size > 0 &&
@@ -309,16 +329,18 @@ function MemoriesPageContent() {
         }`}
       >
         {mainTab === "capsules" ? (
-          <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-white/5" />}>
-            <MemoryCapsulesPanel />
+          <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl border border-[var(--es-border)] bg-white/[0.03]" />}>
+            <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-5">
+              <MemoryCapsulesPanel />
+            </div>
           </Suspense>
         ) : null}
 
         {personaFilter ? (
-          <div className="mb-3 flex items-center justify-between gap-2 px-1 text-xs text-[var(--es-text)]0">
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-[var(--es-border)] bg-white/[0.03] px-4 py-3 text-sm text-[var(--es-text-soft)]">
             <span>
               Persona:{" "}
-              <span className="font-medium text-slate-300">
+              <span className="font-semibold text-[var(--es-text)]">
                 {personaLabel ?? (personasQuery.isLoading ? "…" : "Persona")}
               </span>
             </span>
@@ -328,7 +350,7 @@ function MemoriesPageContent() {
                   ? memoriesListHref("capsules", "gallery", "")
                   : memoriesListHref("library", view, "")
               }
-              className="text-rose-300 hover:underline"
+              className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
             >
               Clear filter
             </Link>
@@ -336,9 +358,9 @@ function MemoriesPageContent() {
         ) : null}
 
         {mainTab === "library" && memoriesQuery.isError ? (
-          <p className="mx-4 rounded-xl border border-amber-500/25 bg-amber-950/30 px-3 py-2 text-sm text-amber-100 sm:mx-0">
+          <div className="rounded-2xl border border-amber-500/25 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
             Could not load memories.
-          </p>
+          </div>
         ) : null}
 
         {mainTab === "library" && memoriesQuery.isLoading ? (
@@ -349,7 +371,9 @@ function MemoriesPageContent() {
           </div>
         ) : mainTab === "library" && view === "trash" ? (
           filteredItems.length === 0 ? (
-            <p className="py-20 text-center text-sm text-[var(--es-text)]0">Trash is empty.</p>
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <p className="text-sm text-[var(--es-text-soft)]">Trash is empty.</p>
+            </div>
           ) : (
             <MemoriesPhotoGallery
               items={filteredItems}
@@ -359,9 +383,17 @@ function MemoriesPageContent() {
           )
         ) : mainTab === "library" && view === "gallery" ? (
           filteredItems.length === 0 && searchQuery.trim() ? (
-            <p className="py-20 text-center text-sm text-[var(--es-text)]0">
-              No results for &quot;{searchQuery.trim()}&quot;
-            </p>
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <p className="text-sm text-[var(--es-text-soft)]">
+                No results for &quot;{searchQuery.trim()}&quot;
+              </p>
+              <Link
+                href={memoriesListHref("library", "gallery", personaFilter)}
+                className="mt-4 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+              >
+                Clear search
+              </Link>
+            </div>
           ) : (
             <MemoriesPhotoGallery
               items={filteredItems}
@@ -376,18 +408,18 @@ function MemoriesPageContent() {
         ) : null}
       </div>
 
-      {/* Batch bar — Google Photos selection strip */}
+      {/* Batch selection bar */}
       {mainTab === "library" && selectionMode && view === "gallery" && selectedIds.size > 0 ? (
-        <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-slate-950/95 px-4 py-3 shadow-[0_-8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md md:left-56">
+        <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--es-border)] bg-[var(--es-overlay)]/95 px-4 py-3 shadow-[0_-8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md md:left-56">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-            <p className="text-sm text-slate-300">
+            <p className="text-sm font-semibold text-[var(--es-text)]">
               {selectedIds.size} selected
             </p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={clearSelection}
-                className="rounded-full px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
               >
                 Cancel
               </button>
@@ -395,16 +427,16 @@ function MemoriesPageContent() {
                 type="button"
                 disabled={trashBatchMut.isPending}
                 onClick={() => void trashBatchMut.mutate([...selectedIds])}
-                className="rounded-full bg-amber-600/90 px-4 py-2 text-sm font-medium text-white hover:bg-amber-500 disabled:opacity-50"
+                className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-50"
               >
-                {trashBatchMut.isPending ? "…" : "Move to trash"}
+                {trashBatchMut.isPending ? "Moving…" : "Move to trash"}
               </button>
             </div>
           </div>
         </div>
       ) : null}
 
-      {/* Mobile: selection toggle in toolbar when gallery */}
+      {/* Mobile: selection toggle */}
       {mainTab === "library" && view === "gallery" && !personaFilter ? (
         <div
           className={`fixed left-4 z-30 sm:hidden ${
@@ -417,10 +449,10 @@ function MemoriesPageContent() {
               setSelectionMode((v) => !v);
               setSelectedIds(new Set());
             }}
-            className={`rounded-full border px-3 py-2 text-xs font-medium shadow-lg backdrop-blur-md ${
+            className={`rounded-full px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur-md transition ${
               selectionMode
-                ? "border-rose-400/40 bg-rose-950/90 text-rose-100"
-                : "border-white/15 bg-slate-900/90 text-slate-300"
+                ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-violet-500/20"
+                : "border border-[var(--es-border)] bg-[var(--es-bg-2)] text-[var(--es-text-soft)] hover:border-violet-500/40"
             }`}
           >
             {selectionMode ? "Done" : "Select"}
@@ -436,7 +468,7 @@ export default function MemoriesPage() {
     <Suspense
       fallback={
         <div className="space-y-4">
-          <div className="h-24 animate-pulse rounded-2xl bg-white/5" />
+          <div className="h-24 animate-pulse rounded-2xl border border-[var(--es-border)] bg-white/[0.03]" />
           <div className="grid grid-cols-3 gap-px sm:grid-cols-4">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="aspect-square animate-pulse bg-white/5" />

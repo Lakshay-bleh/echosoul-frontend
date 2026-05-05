@@ -12,7 +12,7 @@ import { useAuth } from "@/contexts/auth-context";
 import type { ConversationWithPersona, Persona } from "@/types/api";
 
 const inputCls =
-  "w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text)] outline-none focus:border-[var(--es-border-accent)]";
+  "w-full rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-5 py-3 text-sm text-[var(--es-text)] outline-none focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20";
 
 function sortByRecent(list: ConversationWithPersona[]): ConversationWithPersona[] {
   return [...list].sort(
@@ -68,21 +68,19 @@ export default function ChatListPage() {
     <div className="flex h-full min-h-0 flex-1 flex-col">
       {/* Sticky header */}
       <header
-        className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 border-b border-[var(--es-border)] bg-[var(--es-overlay)] px-4 py-3 backdrop-blur-xl sm:px-6"
+        className="sticky top-0 z-20 flex shrink-0 items-start justify-between gap-3 border-b border-[var(--es-border)] bg-[var(--es-overlay)] px-4 py-4 backdrop-blur-xl sm:px-6"
         style={{ minHeight: "var(--es-header-h)" }}
       >
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">
-            CHAT
+          <h1 className="text-2xl font-bold text-[var(--es-text)]">Conversations</h1>
+          <p className="mt-0.5 text-sm text-[var(--es-text-soft)]">
+            Your ongoing chats with personas
           </p>
-          <h1 className="es-text-gradient text-base font-semibold sm:text-lg">
-            Conversations
-          </h1>
         </div>
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="es-btn-brand rounded-full px-4 py-2 text-xs font-semibold"
+          className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
         >
           {showForm ? "Cancel" : "+ New chat"}
         </button>
@@ -90,23 +88,23 @@ export default function ChatListPage() {
 
       {/* Scrollable body */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 space-y-6">
+        <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6">
 
           {/* Inline new-chat form */}
           {showForm ? (
-            <div className="es-card-strong rounded-2xl p-5 space-y-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+            <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-6 space-y-5">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
                 New conversation
               </p>
 
-              <label className="block space-y-1.5">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
+              <label className="block space-y-2">
+                <span className="block text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
                   Choose a persona
                 </span>
                 {personasQuery.isLoading ? (
-                  <div className="h-9 animate-pulse rounded-xl bg-white/10" />
+                  <div className="h-12 animate-pulse rounded-full bg-white/10" />
                 ) : personas.length === 0 ? (
-                  <p className="text-xs text-[var(--es-text-muted)]">
+                  <p className="text-xs text-[var(--es-text-soft)]">
                     No personas yet.{" "}
                     <Link href="/personas/new" className="text-rose-300 hover:underline">
                       Create one first →
@@ -128,8 +126,8 @@ export default function ChatListPage() {
                 )}
               </label>
 
-              <label className="block space-y-1.5">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
+              <label className="block space-y-2">
+                <span className="block text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
                   Title (optional)
                 </span>
                 <input
@@ -143,7 +141,7 @@ export default function ChatListPage() {
               </label>
 
               {create.isError ? (
-                <p className="text-xs text-rose-300">
+                <p className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
                   {create.error instanceof Error ? create.error.message : "Could not start chat."}
                 </p>
               ) : null}
@@ -152,7 +150,7 @@ export default function ChatListPage() {
                 type="button"
                 disabled={!canStart}
                 onClick={() => create.mutate()}
-                className="es-btn-brand w-full rounded-xl py-2.5 text-sm font-semibold disabled:opacity-40"
+                className="w-full rounded-full bg-gradient-to-r from-violet-600 to-rose-500 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
               >
                 {create.isPending ? "Starting…" : "Start chat"}
               </button>
@@ -162,25 +160,25 @@ export default function ChatListPage() {
           {/* Thread list */}
           {listQuery.isLoading ? (
             <div className="space-y-3">
-              <div className="h-14 animate-pulse rounded-xl bg-white/10" />
-              <div className="h-14 animate-pulse rounded-xl bg-white/10" />
-              <div className="h-14 animate-pulse rounded-xl bg-white/10" />
+              <div className="h-20 animate-pulse rounded-2xl bg-white/10" />
+              <div className="h-20 animate-pulse rounded-2xl bg-white/10" />
+              <div className="h-20 animate-pulse rounded-2xl bg-white/10" />
             </div>
           ) : null}
 
           {listQuery.isError ? (
-            <p className="text-sm text-amber-200/90">
+            <p className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
               {listQuery.error instanceof Error ? listQuery.error.message : "Could not load chats."}
             </p>
           ) : null}
 
           {!listQuery.isLoading && !listQuery.isError && threads.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--es-border)] bg-[var(--es-surface)] px-6 py-12 text-center">
-              <p className="text-sm text-[var(--es-text-muted)]">No conversations yet.</p>
+            <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] px-6 py-16 text-center">
+              <p className="text-sm text-[var(--es-text-soft)]">No conversations yet.</p>
               <button
                 type="button"
                 onClick={() => setShowForm(true)}
-                className="es-btn-brand mt-4 inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-medium"
+                className="mt-5 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
               >
                 Start your first chat
               </button>
@@ -188,7 +186,7 @@ export default function ChatListPage() {
           ) : null}
 
           {!listQuery.isLoading && threads.length > 0 ? (
-            <ul className="space-y-2">
+            <ul className="space-y-3">
               {threads.map((c) => {
                 const title = c.title?.trim() || "Untitled conversation";
                 const updated = new Date(c.updatedAt);
@@ -199,20 +197,31 @@ export default function ChatListPage() {
                   <li key={c.id}>
                     <Link
                       href={`/chat/${c.id}`}
-                      className="es-card flex flex-col gap-1 rounded-xl px-4 py-3 transition hover:border-[var(--es-border-accent)] sm:flex-row sm:items-center sm:justify-between"
+                      className="flex items-center gap-4 rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-5 transition hover:border-violet-500/40"
                     >
-                      <div className="min-w-0">
-                        <span className="font-medium text-[var(--es-text)]">{title}</span>
-                        <span className="mt-0.5 block text-sm text-[var(--es-text-muted)]">
-                          {c.persona?.name ?? "Persona"}
+                      {/* Avatar circle */}
+                      <span
+                        aria-hidden
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-600 to-rose-500 text-xs font-bold text-white"
+                      >
+                        {(c.persona?.name ?? "?")[0]?.toUpperCase()}
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-[var(--es-text)]">{title}</p>
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-[var(--es-text-soft)]">
+                            {c.persona?.name ?? "Persona"}
+                          </span>
                           {c.pinned ? (
-                            <span className="ml-2 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-200">
+                            <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-200">
                               Pinned
                             </span>
                           ) : null}
-                        </span>
+                        </div>
                       </div>
-                      <span className="shrink-0 text-xs text-[var(--es-text-muted)]">{when}</span>
+
+                      <span className="shrink-0 text-xs text-[var(--es-text-soft)]">{when}</span>
                     </Link>
                   </li>
                 );

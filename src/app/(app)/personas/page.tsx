@@ -71,25 +71,34 @@ export default function PersonasPage() {
   }, [data, filter, q]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-12">
-      {/* sticky header */}
-      <header className="sticky top-0 z-10 -mx-4 border-b border-[var(--es-border)] bg-[var(--es-overlay)] px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">PERSONAS</p>
-            <h1 className="es-text-gradient text-xl font-semibold sm:text-2xl">Voices &amp; companions</h1>
+    <div className="mx-auto max-w-6xl space-y-6 pb-12">
+      {/* Sticky header */}
+      <header className="sticky top-0 z-10 -mx-4 border-b border-[var(--es-border)] bg-[var(--es-overlay)] px-4 py-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-[var(--es-text)] sm:text-3xl">Personas</h1>
+            <p className="mt-0.5 text-sm text-[var(--es-text-soft)]">
+              Voices and companions you&apos;ve created
+            </p>
           </div>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search personas…"
-            className="w-44 rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-2 text-sm text-[var(--es-text)] outline-none focus:border-[var(--es-border-accent)] sm:w-56"
-          />
-          <Link href="/personas/new" className="es-btn-brand rounded-full px-4 py-2 text-xs font-semibold">
-            New persona
-          </Link>
+          <div className="flex items-center gap-2">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search personas…"
+              className="w-44 rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-5 py-2.5 text-sm text-[var(--es-text)] outline-none focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20 sm:w-56"
+            />
+            <Link
+              href="/personas/new"
+              className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+            >
+              New persona
+            </Link>
+          </div>
         </div>
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+
+        {/* Filter chips */}
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             { key: "all", label: "All" },
             { key: "LOVED_ONE", label: "Loved ones" },
@@ -99,10 +108,10 @@ export default function PersonasPage() {
               key={f.key}
               type="button"
               onClick={() => setFilter(f.key as typeof filter)}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              className={`shrink-0 px-4 py-2 text-sm font-medium transition ${
                 filter === f.key
-                  ? "es-btn-brand text-white"
-                  : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
+                  ? "rounded-full bg-gradient-to-r from-violet-600 to-rose-500 text-white"
+                  : "rounded-full border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
               }`}
             >
               {f.label}
@@ -112,32 +121,35 @@ export default function PersonasPage() {
       </header>
 
       {isError ? (
-        <p className="rounded-2xl border border-amber-500/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
+        <p className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
           {error instanceof Error ? error.message : "Unable to load personas."}
         </p>
       ) : null}
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="es-card h-44 animate-pulse rounded-2xl" />
+            <div key={i} className="h-48 animate-pulse rounded-2xl border border-[var(--es-border)] bg-white/[0.03]" />
           ))}
         </div>
       ) : null}
 
       {!isLoading && personas.length === 0 ? (
-        <div className="es-card rounded-2xl px-6 py-16 text-center">
-          <p className="text-sm text-[var(--es-text-muted)]">
+        <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] px-6 py-20 text-center">
+          <p className="text-sm text-[var(--es-text-soft)]">
             {q.trim() || filter !== "all"
               ? "No personas match those filters."
               : "Your first persona is the doorway to every conversation here."}
           </p>
           {q.trim() === "" && filter === "all" ? (
             <>
-              <Link href="/personas/new" className="es-btn-brand mt-4 inline-flex rounded-full px-5 py-2 text-xs font-semibold">
+              <Link
+                href="/personas/new"
+                className="mt-5 inline-flex rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+              >
                 Create your first persona
               </Link>
-              <p className="mx-auto mt-5 max-w-xl text-xs leading-relaxed text-[var(--es-text-muted)]">
+              <p className="mx-auto mt-5 max-w-xl text-xs leading-relaxed text-[var(--es-text-soft)]">
                 Start with how they speak and one line they&apos;d use to greet you — refine later.
               </p>
             </>
@@ -146,38 +158,44 @@ export default function PersonasPage() {
       ) : null}
 
       {!isLoading && personas.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {personas.map((p) => (
-            <li key={p.id} className="es-card-strong group flex flex-col rounded-2xl p-4 transition hover:border-[var(--es-border-accent)]">
-              <div className="flex items-start gap-3">
+            <li
+              key={p.id}
+              className="group flex flex-col rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-6 transition hover:border-violet-500/40"
+            >
+              <div className="flex items-start gap-4">
+                {/* Avatar */}
                 <span
                   aria-hidden
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-sm font-semibold text-white"
+                  className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-sm font-bold text-white shadow-lg"
                   style={{ background: avatarColor(p.id) }}
                 >
                   {avatarInitials(p.name)}
                 </span>
+
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/personas/${p.id}`}
-                    className="block truncate text-sm font-semibold text-[var(--es-text)] hover:text-rose-200"
+                    className="block truncate font-semibold text-[var(--es-text)] hover:text-rose-200"
                     title={p.name}
                   >
                     {p.name}
                   </Link>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
+                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
                     {p.kind.replace("_", " ").toLowerCase()}
                     {p.companionStyle ? ` · ${p.companionStyle.replace(/_/g, " ").toLowerCase()}` : ""}
                   </p>
                 </div>
+
                 {p.isArchived ? (
-                  <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--es-text-muted)]">
+                  <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)]">
                     Archived
                   </span>
                 ) : null}
               </div>
 
-              <p className="mt-3 es-clamp-3 text-sm leading-relaxed text-[var(--es-text-soft)]">
+              <p className="mt-4 es-clamp-3 text-sm leading-relaxed text-[var(--es-text-soft)]">
                 {p.description?.trim()
                   ? p.description
                   : preview(p.initialGreeting) ||
@@ -185,31 +203,31 @@ export default function PersonasPage() {
                     "No description yet."}
               </p>
 
-              <div className="mt-auto pt-3">
-                <div className="flex flex-wrap gap-1.5">
+              <div className="mt-auto pt-4">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     disabled={startChatMut.isPending}
                     onClick={() => startChatMut.mutate(p.id)}
-                    className="es-btn-brand rounded-full px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                    className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
                   >
                     {startChatMut.isPending && startChatMut.variables === p.id ? "…" : "Talk"}
                   </button>
                   <Link
                     href={`/personas/${p.id}`}
-                    className="es-btn-ghost rounded-full px-3 py-1.5 text-xs font-medium"
+                    className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
                   >
                     Profile
                   </Link>
                   <Link
                     href={`/memories?personaId=${encodeURIComponent(p.id)}`}
-                    className="es-btn-ghost rounded-full px-3 py-1.5 text-xs font-medium"
+                    className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
                   >
                     Memories
                   </Link>
                   <Link
                     href={`/personas/${p.id}/edit`}
-                    className="es-btn-ghost rounded-full px-3 py-1.5 text-xs font-medium"
+                    className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
                   >
                     Edit
                   </Link>
