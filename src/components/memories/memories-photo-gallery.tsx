@@ -22,6 +22,11 @@ function formatMonthHeading(ym: string): string {
 }
 
 function memoryThumbUrl(m: UserMemory): string | null {
+  // Spotify memories store album art URL in the description field
+  if (m.source === "spotify") {
+    const art = (m.description ?? "").trim();
+    return art.length > 0 ? art : null;
+  }
   const media = m.media;
   if (!media) return null;
   const visual =
@@ -49,6 +54,16 @@ function typeGlyph(type: UserMemoryType): string {
 function PlaceholderTile({ m }: { m: UserMemory }) {
   const title = m.title?.trim() || "Memory";
   const initial = (title.replace(/\s+/g, "").charAt(0) || "M").toUpperCase();
+
+  if (m.source === "spotify") {
+    return (
+      <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 p-2 text-center">
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 text-emerald-400/60"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+        <p className="mt-1.5 line-clamp-2 px-1 text-[10px] font-medium leading-snug text-white/80">{title}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-2 text-center">
       <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">{typeGlyph(m.type)}</span>
