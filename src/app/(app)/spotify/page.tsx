@@ -407,14 +407,17 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Artists</p>
               <div className="flex flex-wrap gap-2">
                 {results.data.artists!.items.map((a) => (
-                  <a key={a.id} href={`https://open.spotify.com/artist/${a.id}`} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-2xl border border-[var(--es-border)] bg-white/5 px-3 py-2 text-sm text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]">
-                    {a.images[0] && <img src={a.images[0].url} alt={a.name} className="h-8 w-8 rounded-full object-cover" />}
+                  <div key={a.id}
+                    className="flex items-center gap-2 rounded-2xl border border-[var(--es-border)] bg-white/5 px-3 py-2 text-sm text-[var(--es-text-soft)]">
+                    {a.images?.[0]?.url
+                      ? <img src={a.images[0].url} alt={a.name} className="h-8 w-8 rounded-full object-cover" />
+                      : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold text-[var(--es-text-muted)]">{a.name.charAt(0).toUpperCase()}</div>
+                    }
                     <div>
                       <p className="font-medium text-[var(--es-text)]">{a.name}</p>
-                      {a.genres[0] && <p className="text-[10px] text-[var(--es-text-muted)]">{a.genres[0]}</p>}
+                      {a.genres?.[0] && <p className="text-[10px] text-[var(--es-text-muted)]">{a.genres[0]}</p>}
                     </div>
-                  </a>
+                  </div>
                 ))}
               </div>
             </section>
@@ -525,12 +528,8 @@ function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBa
           <div className="mt-3 flex gap-2">
             <button type="button" disabled={play.isPending} onClick={() => play.mutate(a.uri)}
               className="es-btn-brand rounded-full px-4 py-1.5 text-xs font-semibold text-white">
-              Play Album
+              {play.isPending ? "Starting..." : "Play Album"}
             </button>
-            <a href={`https://open.spotify.com/album/${a.id}`} target="_blank" rel="noopener noreferrer"
-              className="rounded-full border border-[var(--es-border)] bg-white/5 px-4 py-1.5 text-xs font-semibold text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]">
-              Open in Spotify
-            </a>
           </div>
         </div>
       </div>
@@ -586,8 +585,8 @@ function TrackRow({
         </>
       ) : (
         <>
-          {track.album?.images?.[2]?.url && (
-            <img src={track.album.images[2].url} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover group-hover:hidden" />
+          {track.album?.images?.[0]?.url && (
+            <img src={imgAt(track.album.images, "sm") || track.album.images[0].url} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover group-hover:hidden" />
           )}
           <button type="button" disabled={play.isPending} onClick={() => play.mutate()}
             className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[var(--es-text)] group-hover:flex">
