@@ -163,8 +163,6 @@ function NowPlayingCard({
   onAddToMemory: (t: SpotifyTrack) => void;
   onRefresh: () => void;
 }) {
-  const qc = useQueryClient();
-
   const play = useMutation({
     mutationFn: () => apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({}) }),
     onSuccess: () => { setTimeout(onRefresh, 600); },
