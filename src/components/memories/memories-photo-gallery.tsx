@@ -97,7 +97,11 @@ export function MemoriesPhotoGallery({
     return (
       <div className="flex flex-col items-center justify-center px-6 py-20 text-center sm:py-28">
         <div className="rounded-full border border-dashed border-white/15 p-8">
-          <span className="text-4xl text-white/20">🖼</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} className="h-10 w-10 text-white/20">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+          </svg>
         </div>
         <p className="mt-6 text-base font-normal text-slate-200">No photos or items yet</p>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
@@ -157,8 +161,8 @@ export function MemoriesPhotoGallery({
                   )}
 
                   {m.type === "VIDEO" ? (
-                    <span className="pointer-events-none absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-sm text-white shadow-lg backdrop-blur-[2px]">
-                      ▶
+                    <span className="pointer-events-none absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 shadow-lg backdrop-blur-[2px]">
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 text-white"><path d="M8 5v14l11-7z"/></svg>
                     </span>
                   ) : null}
 
@@ -189,10 +193,12 @@ export function MemoriesPhotoGallery({
 
                   {m.isFavorite && !sel ? (
                     <span
-                      className="pointer-events-none absolute right-1 top-1 text-sm text-rose-300 drop-shadow-md opacity-0 transition-opacity group-hover:opacity-0"
+                      className="pointer-events-none absolute right-1 top-1 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100"
                       aria-label="Favorite"
                     >
-                      ♥
+                      <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 text-rose-300 drop-shadow-md">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                      </svg>
                     </span>
                   ) : null}
 
@@ -205,7 +211,7 @@ export function MemoriesPhotoGallery({
                       }`}
                       aria-hidden
                     >
-                      {isSelected ? "✓" : ""}
+                      {isSelected ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} className="h-3 w-3"><path d="M20 6 9 17l-5-5"/></svg> : null}
                     </span>
                   ) : null}
                 </Link>
@@ -262,8 +268,8 @@ export function MemoriesTimelineList({
                   </div>
                 )}
                 {m.type === "VIDEO" ? (
-                  <span className="absolute inset-0 flex items-center justify-center text-[10px] text-white/90 drop-shadow">
-                    ▶
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 text-white/90 drop-shadow"><path d="M8 5v14l11-7z"/></svg>
                   </span>
                 ) : null}
               </div>
@@ -277,7 +283,7 @@ export function MemoriesTimelineList({
                   {m.persona?.name ? ` · ${m.persona.name}` : ""}
                 </p>
               </div>
-              <span className="shrink-0 text-slate-600">›</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4 shrink-0 text-slate-600"><path d="m9 18 6-6-6-6"/></svg>
             </Link>
           </li>
         );

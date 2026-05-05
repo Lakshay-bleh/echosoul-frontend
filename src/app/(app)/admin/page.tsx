@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -65,12 +66,12 @@ export default function AdminPage() {
 
   const isOwner = me.data.email?.toLowerCase() === OWNER_EMAIL;
 
-  const NAV: { key: Panel; label: string; icon: string }[] = [
-    { key: "overview", label: "Overview", icon: "⬡" },
-    { key: "users", label: "Users", icon: "👥" },
-    { key: "bugs", label: "Bugs", icon: "🐛" },
-    { key: "feedback", label: "Feedback", icon: "💬" },
-    { key: "signals", label: "Signals", icon: "📡" },
+  const NAV: { key: Panel; label: string; icon: React.ReactNode }[] = [
+    { key: "overview", label: "Overview", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
+    { key: "users", label: "Users", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg> },
+    { key: "bugs", label: "Bugs", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M12 8a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M4 12h4M16 12h4M4 16h4M16 16h4"/></svg> },
+    { key: "feedback", label: "Feedback", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> },
+    { key: "signals", label: "Signals", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> },
   ];
 
   return (
@@ -114,7 +115,7 @@ export default function AdminPage() {
                     : "text-[var(--es-text-soft)] hover:bg-white/5 hover:text-[var(--es-text)]"
                 }`}
               >
-                <span className="text-base">{n.icon}</span>
+                {n.icon}
                 {n.label}
               </button>
             ))}

@@ -9,9 +9,15 @@
  *   NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET e.g. echosoul_unsigned
  */
 
-function requireEnv(name: string): string {
-  const v = (process.env[name] ?? "").trim();
-  if (!v) throw new Error(`${name} is not set. Add it to your Vercel environment variables.`);
+function cloudName(): string {
+  const v = (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "").trim();
+  if (!v) throw new Error("NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME is not set.");
+  return v;
+}
+
+function uploadPreset(): string {
+  const v = (process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? "").trim();
+  if (!v) throw new Error("NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET is not set.");
   return v;
 }
 
@@ -29,8 +35,8 @@ export async function uploadToStorage(
   file: File,
   folder = "echosoul/media",
 ): Promise<string> {
-  const cloudName = requireEnv("NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME");
-  const preset = requireEnv("NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET");
+  const cloud = cloudName();
+  const preset = uploadPreset();
 
   const resourceType = file.type.startsWith("video/")
     ? "video"
@@ -44,7 +50,7 @@ export async function uploadToStorage(
   form.append("folder", folder);
 
   const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
+    `https://api.cloudinary.com/v1_1/${cloud}/${resourceType}/upload`,
     { method: "POST", body: form },
   );
 
