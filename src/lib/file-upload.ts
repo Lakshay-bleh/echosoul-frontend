@@ -1,17 +1,18 @@
 /**
- * Generic file uploader. Reads the chosen file as a data URL and persists it via
- * POST /v1/media/complete. Returns the saved Media row (including a public-ish url).
+ * Generic file uploader. Uploads to Firebase Storage → gets an https:// URL →
+ * creates a Media DB record via POST /v1/media/complete.
  *
- * Same shape as `uploadMemoryAttachment` in memory-media.ts but generic — used by
- * settings (wallpapers), community composer (post media), and anywhere we need a
- * "pick a file from your PC" → URL transformation.
+ * Returns the saved Media row (including the public Firebase Storage URL).
+ * Used by settings (wallpapers), community composer, personas, and anywhere
+ * a "pick a file from your PC → URL" transformation is needed.
  *
- * Hard limit: 10 MB. Swap to presigned PUT later if you outgrow that.
+ * Hard limit: 50 MB.
  */
 import { apiJson } from "@/lib/api";
+import { uploadToStorage } from "@/lib/storage";
 import type { ApiMediaType } from "@/types/api";
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 export type UploadedMedia = {
   id: string;
@@ -30,15 +31,6 @@ export const ACCEPT_MAP: Record<UploadKind, string> = {
   any: "*/*",
 };
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as string);
-    r.onerror = () => reject(r.error ?? new Error("File read failed"));
-    r.readAsDataURL(file);
-  });
-}
-
 function inferMediaType(file: File, hint?: UploadKind): ApiMediaType {
   const m = file.type;
   if (m.startsWith("video/")) return "VIDEO";
@@ -53,20 +45,20 @@ function inferMediaType(file: File, hint?: UploadKind): ApiMediaType {
 export async function uploadFile(
   file: File,
   hint?: UploadKind,
-  opts?: { maxBytes?: number },
+  opts?: { maxBytes?: number; folder?: string },
 ): Promise<UploadedMedia> {
   const max = opts?.maxBytes ?? MAX_FILE_BYTES;
   if (file.size > max) {
-    throw new Error(
-      `File too large — limit is ${Math.floor(max / (1024 * 1024))} MB for this flow.`,
-    );
+    throw new Error(`File too large — limit is ${Math.floor(max / (1024 * 1024))} MB.`);
   }
-  const dataUrl = await readFileAsDataUrl(file);
+
+  const url = await uploadToStorage(file, opts?.folder ?? "media");
   const mediaType = inferMediaType(file, hint);
+
   return apiJson<UploadedMedia>("/media/complete", {
     method: "POST",
     body: JSON.stringify({
-      url: dataUrl,
+      url,
       mimeType: file.type || "application/octet-stream",
       mediaType,
       bytes: file.size,
