@@ -1,33 +1,58 @@
 /**
- * Firebase Storage upload utility.
- * Uploads a file to Firebase Storage under users/{uid}/media/{uuid}/{filename}
- * and returns the public download URL (https://firebasestorage.googleapis.com/…).
+ * Cloudinary unsigned upload utility.
+ * Uploads directly from the browser to Cloudinary and returns the secure_url
+ * (https://res.cloudinary.com/...). No API secret needed on the client —
+ * uses an unsigned upload preset configured in the Cloudinary dashboard.
  *
- * This replaces base64 data-URL storage — the returned URL passes http(s) validation
- * on the backend and can be stored directly in the DB.
+ * Env vars required (Vercel + local .env):
+ *   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME    e.g. dj3meveut
+ *   NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET e.g. echosoul_unsigned
  */
-import { getDownloadURL, getStorage, ref, uploadBytes } from "firebase/storage";
-import { getAuth } from "firebase/auth";
-import { getFirebaseApp } from "@/lib/firebase";
 
-function uid(): string {
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+function requireEnv(name: string): string {
+  const v = (process.env[name] ?? "").trim();
+  if (!v) throw new Error(`${name} is not set. Add it to your Vercel environment variables.`);
+  return v;
 }
+
+export type CloudinaryUploadResult = {
+  secure_url: string;
+  public_id: string;
+  resource_type: string;
+  format: string;
+  bytes: number;
+  width?: number;
+  height?: number;
+};
 
 export async function uploadToStorage(
   file: File,
-  folder = "media",
+  folder = "echosoul/media",
 ): Promise<string> {
-  const app = getFirebaseApp();
-  const auth = getAuth(app);
-  const user = auth.currentUser;
-  if (!user) throw new Error("Not signed in — cannot upload file.");
+  const cloudName = requireEnv("NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME");
+  const preset = requireEnv("NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET");
 
-  const storage = getStorage(app);
-  const ext = file.name.split(".").pop() ?? "bin";
-  const path = `users/${user.uid}/${folder}/${uid()}.${ext}`;
-  const storageRef = ref(storage, path);
+  const resourceType = file.type.startsWith("video/")
+    ? "video"
+    : file.type.startsWith("audio/")
+    ? "video"  // Cloudinary uses "video" resource_type for audio too
+    : "image";
 
-  await uploadBytes(storageRef, file, { contentType: file.type || "application/octet-stream" });
-  return getDownloadURL(storageRef);
+  const form = new FormData();
+  form.append("file", file);
+  form.append("upload_preset", preset);
+  form.append("folder", folder);
+
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
+    { method: "POST", body: form },
+  );
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({})) as { error?: { message?: string } };
+    throw new Error(err.error?.message ?? `Upload failed (${res.status})`);
+  }
+
+  const data = await res.json() as CloudinaryUploadResult;
+  return data.secure_url;
 }
