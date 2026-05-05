@@ -10,7 +10,6 @@ import { DashboardConnectionMapView } from "@/components/dashboard/dashboard-con
 import { DashboardConversationsPeek } from "@/components/dashboard/dashboard-conversations-peek";
 import { DashboardEmotionalTone } from "@/components/dashboard/dashboard-emotional-tone";
 import { DashboardExploreHub } from "@/components/dashboard/dashboard-explore-hub";
-import { DashboardQuickActions } from "@/components/dashboard/dashboard-quick-actions";
 import { DashboardStatsStrip } from "@/components/dashboard/dashboard-stats-strip";
 import { DashboardMemoryHighlight } from "@/components/dashboard/dashboard-memory-highlight";
 import { DashboardWeeklyActivity } from "@/components/dashboard/dashboard-weekly-activity";
@@ -446,14 +445,6 @@ function DashboardContent() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-[var(--es-border)] bg-white/[0.04] p-5 sm:col-span-2 xl:col-span-2">
-            <p className="text-[10px] uppercase tracking-wider text-[var(--es-text-muted)]">
-              Quick actions
-            </p>
-            <div className="mt-3">
-              <DashboardQuickActions />
-            </div>
-          </div>
           <div className="sm:col-span-2 xl:col-span-4">
             <DashboardExploreHub personas={personaOptions} />
           </div>
