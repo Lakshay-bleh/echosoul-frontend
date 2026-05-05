@@ -12,7 +12,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     if (loading) return;
     if (authInitError) return;
     if (!user) { router.replace("/login"); return; }
-    if (!user.emailVerified) { router.replace("/verify-email"); return; }
+    // phone users are verified via OTP; only email-signup users need emailVerified
+    if (!user.emailVerified && !user.phoneNumber) { router.replace("/verify-email"); return; }
   }, [user, loading, authInitError, router]);
 
   if (loading) {
@@ -37,7 +38,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user || !user.emailVerified) {
+  if (!user || (!user.emailVerified && !user.phoneNumber)) {
     return null;
   }
 

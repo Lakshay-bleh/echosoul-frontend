@@ -16,7 +16,7 @@ export default function VerifyEmailPage() {
   useEffect(() => {
     if (loading) return;
     if (!user) { router.replace("/login"); return; }
-    if (user.emailVerified) { router.replace("/dashboard"); return; }
+    if (user.emailVerified || user.phoneNumber) { router.replace("/dashboard"); return; }
 
     pollRef.current = setInterval(async () => {
       try {

@@ -28,7 +28,7 @@ export default function SignUpPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace(user.emailVerified ? "/dashboard" : "/verify-email");
+      router.replace(user.emailVerified || user.phoneNumber ? "/dashboard" : "/verify-email");
     }
   }, [user, loading, router]);
 
