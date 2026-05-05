@@ -65,7 +65,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace(afterLogin);
+      router.replace(user.emailVerified ? afterLogin : "/verify-email");
     }
   }, [user, loading, router, afterLogin]);
 
@@ -75,7 +75,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await signInEmail(email, password);
-      router.replace(afterLogin);
+      // redirect handled by the useEffect watching `user`
     } catch (err) {
       setError(friendlySignInError(err));
     } finally {
@@ -154,9 +154,7 @@ export default function LoginPage() {
               required
             />
           </label>
-          <p className="text-[11px] leading-relaxed text-[var(--es-text-muted)]">
-            Username-only accounts are not enabled yet — use the email tied to your Firebase user.
-          </p>
+
           <label className="block text-xs font-medium uppercase tracking-wider text-[var(--es-text-muted)]">
             Password
             <input
@@ -218,10 +216,16 @@ export default function LoginPage() {
         <p>By continuing you agree to use this workspace responsibly.</p>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
           <Link
-            href="/pricing"
+            href="/sign-up"
             className="font-medium text-rose-300 underline-offset-4 hover:underline"
           >
-            New here? See plans & limits
+            New here? Create an account
+          </Link>
+          <Link
+            href="/pricing"
+            className="text-[var(--es-text-soft)] underline-offset-4 hover:text-rose-300 hover:underline"
+          >
+            See plans & limits
           </Link>
           <Link
             href="/diagnostics"

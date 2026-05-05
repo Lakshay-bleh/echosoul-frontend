@@ -11,9 +11,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loading) return;
     if (authInitError) return;
-    if (!user) {
-      router.replace("/login");
-    }
+    if (!user) { router.replace("/login"); return; }
+    if (!user.emailVerified) { router.replace("/verify-email"); return; }
   }, [user, loading, authInitError, router]);
 
   if (loading) {
@@ -38,7 +37,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) {
+  if (!user || !user.emailVerified) {
     return null;
   }
 

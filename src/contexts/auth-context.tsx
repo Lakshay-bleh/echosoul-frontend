@@ -16,6 +16,7 @@ type AuthState = {
   /** Set when Firebase fails to initialize or auth never becomes ready (see AuthGuard / login). */
   authInitError: string | null;
   signInEmail: (email: string, password: string) => Promise<void>;
+  signUpEmail: (email: string, password: string, displayName: string) => Promise<void>;
   signInGoogle: () => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -80,6 +81,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithEmailAndPassword(auth, email, password);
   }, []);
 
+  const signUpEmail = useCallback(async (email: string, password: string, displayName: string) => {
+    const [
+      { createUserWithEmailAndPassword, sendEmailVerification, updateProfile, getAuth },
+      { getFirebaseApp },
+    ] = await Promise.all([import("firebase/auth"), import("@/lib/firebase")]);
+    const auth = getAuth(getFirebaseApp());
+    const { user } = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(user, { displayName });
+    await sendEmailVerification(user);
+  }, []);
+
   const signInGoogle = useCallback(async () => {
     const [{ GoogleAuthProvider, signInWithPopup, getAuth }, { getFirebaseApp }] =
       await Promise.all([import("firebase/auth"), import("@/lib/firebase")]);
@@ -103,10 +115,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       authInitError,
       signInEmail,
+      signUpEmail,
       signInGoogle,
       logout,
     }),
-    [user, loading, authInitError, signInEmail, signInGoogle, logout],
+    [user, loading, authInitError, signInEmail, signUpEmail, signInGoogle, logout],
   );
 
   return (
