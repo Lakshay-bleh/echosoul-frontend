@@ -274,6 +274,15 @@ function DashboardContent() {
                   A few sentences can change the weight of a day.
                 </span>
               </Link>
+              <Link
+                href="/spotify"
+                className="rounded-2xl border border-[var(--es-border)] bg-[var(--es-surface)] px-4 py-4 text-left text-sm text-[var(--es-text)] transition hover:border-emerald-400/35"
+              >
+                <span className="font-medium text-emerald-100/95">Spotify</span>
+                <span className="mt-1 block text-xs font-normal text-[var(--es-text-muted)]">
+                  Search, play, and save songs to persona memories.
+                </span>
+              </Link>
               {overviewQuery.data.lookbackMemory ? (
                 <Link
                   href={`/memories/${overviewQuery.data.lookbackMemory.id}`}

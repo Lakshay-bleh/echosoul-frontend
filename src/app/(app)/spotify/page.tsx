@@ -48,7 +48,8 @@ function msToTime(ms: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function imgAt(images: SpotifyImage[] | Array<{ url: string }>, size: "sm" | "md" | "lg" = "md") {
+function imgAt(images: SpotifyImage[] | Array<{ url: string }> | undefined | null, size: "sm" | "md" | "lg" = "md") {
+  if (!images?.length) return "";
   const idx = size === "sm" ? 2 : size === "md" ? 1 : 0;
   return (images[idx] ?? images[0])?.url ?? "";
 }
