@@ -89,26 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             AI-guided conversations in a calm, private workspace.
           </p>
         </div>
-        <div className="shrink-0 border-b border-[var(--es-border)] px-3 pb-2 pt-3">
-          {[
-            { href: "/dashboard", label: "Home", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> },
-            { href: "/memories", label: "Memories", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> },
-            { href: "/spotify", label: "Spotify", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><circle cx="12" cy="12" r="10"/><path d="M8 12.5a7.8 7.8 0 0 1 8 0"/><path d="M6.5 10a10.3 10.3 0 0 1 11 0"/><path d="M9.5 15a5.3 5.3 0 0 1 5 0"/></svg> },
-            { href: "/settings", label: "Settings", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> },
-          ].map((item) => {
-            const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link key={item.href} href={item.href}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition ${
-                  active ? "bg-white/10 text-[var(--es-text)]" : "text-[var(--es-text-soft)] hover:bg-white/5 hover:text-[var(--es-text)]"
-                }`}>
-                {item.icon}
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-        <nav className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-3 pt-3">
+        <nav className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-3 pt-4">
           <ConversationSidebar />
         </nav>
         <div className="shrink-0 space-y-2 border-t border-[var(--es-border)] px-4 py-4">

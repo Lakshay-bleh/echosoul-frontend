@@ -18,6 +18,7 @@ const NAV: { href: string; label: string }[] = [
   { href: "/personas", label: "Personas" },
   { href: "/memories", label: "Memories" },
   { href: "/journal", label: "Journal" },
+  { href: "/spotify", label: "Spotify" },
   { href: "/wellbeing", label: "Wellbeing" },
   { href: "/communities", label: "Circles" },
   { href: "/resources", label: "Resources" },
