@@ -655,19 +655,23 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
   });
 
   const save = useMutation({
-    mutationFn: () =>
-      apiJson("/integrations/spotify/memory", {
+    mutationFn: () => {
+      const body: Record<string, unknown> = {
+        trackId: track.id,
+        trackName: track.name,
+        artistName: track.artists.map((a) => a.name).join(", "),
+      };
+      if (track.album?.name) body.albumName = track.album.name;
+      const art = track.album?.images?.[0]?.url;
+      if (art) body.albumArtUrl = art;
+      if (personaId) body.personaId = personaId;
+      const n = note.trim();
+      if (n) body.userNote = n;
+      return apiJson("/integrations/spotify/memory", {
         method: "POST",
-        body: JSON.stringify({
-          trackId: track.id,
-          trackName: track.name,
-          artistName: track.artists.map((a) => a.name).join(", "),
-          albumName: track.album.name,
-          albumArtUrl: track.album?.images?.[0]?.url,
-          personaId: personaId || null,
-          userNote: note.trim() || null,
-        }),
-      }),
+        body: JSON.stringify(body),
+      });
+    },
     onSuccess: () => setDone(true),
   });
 
@@ -723,7 +727,12 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
                 />
               </div>
             </div>
-            <div className="mt-5 flex gap-2">
+            {save.isError && (
+              <p className="mt-3 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                {save.error instanceof Error ? save.error.message : "Something went wrong. Please try again."}
+              </p>
+            )}
+            <div className="mt-4 flex gap-2">
               <button type="button" onClick={onClose}
                 className="flex-1 rounded-full border border-[var(--es-border)] bg-white/5 py-2 text-sm font-semibold text-[var(--es-text-soft)]">
                 Cancel
