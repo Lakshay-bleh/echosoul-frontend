@@ -87,10 +87,6 @@ export default function PricingPage() {
             <div className="mt-8">
               <RazorpayPremiumCard />
             </div>
-            <p className="mt-4 text-[10px] leading-relaxed text-rose-200/60">
-              Test keys work in Razorpay test mode. Production keys swap in via the same env names
-              on the API host — no code change.
-            </p>
           </div>
         </div>
 

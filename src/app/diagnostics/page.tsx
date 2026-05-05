@@ -198,9 +198,6 @@ export default function DiagnosticsPage() {
           <span className="font-mono text-slate-400">NEXT_PUBLIC_API_URL</span> to that port if another app
           uses 3000.
         </p>
-        <p>
-          API tests: <span className="font-mono text-slate-400">cd ai && npm run test:dashboard</span>
-        </p>
       </div>
 
       <Link href="/login" className="text-sm text-rose-300/90 underline-offset-2 hover:underline">

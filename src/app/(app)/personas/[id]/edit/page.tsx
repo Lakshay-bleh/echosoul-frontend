@@ -1,9 +1,5 @@
 "use client";
 
-/**
- * Edit Persona — same field set as the Studio wizard, but in a single
- * sectioned form. Uses PATCH /v1/personas/:id. File uploads only (no URLs).
- */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -15,7 +11,7 @@ import type { CompanionStyle, Persona, VoiceProfile } from "@/types/api";
 
 const inputCls =
   "w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text)] outline-none focus:border-[var(--es-border-accent)]";
-const eyebrow =
+const labelCls =
   "block text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]";
 
 const PITCHES = ["", "very low", "low", "medium-low", "medium", "medium-high", "high", "very high"];
@@ -30,40 +26,44 @@ const COMPANION_STYLES: Array<[string, string]> = [
   ["MOTIVATIONAL_COACH", "Motivational — coach"],
 ];
 
-function Section({
-  id,
-  title,
-  hint,
-  children,
-}: {
-  id: string;
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} className="es-card-strong scroll-mt-24 rounded-2xl p-5 sm:p-6">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
-        {title}
-      </p>
-      {hint ? <p className="mt-1 max-w-2xl text-xs text-[var(--es-text-muted)]">{hint}</p> : null}
-      <div className="mt-4 space-y-4">{children}</div>
-    </section>
-  );
-}
+const STEPS = [
+  { key: "identity", label: "Identity" },
+  { key: "voice", label: "Voice" },
+  { key: "personality", label: "Personality" },
+  { key: "topics", label: "Topics" },
+  { key: "boundaries", label: "Boundaries" },
+  { key: "greeting", label: "Greeting" },
+  { key: "voice-provider", label: "Voice file" },
+  { key: "review", label: "Review" },
+] as const;
 
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+type FormState = {
+  name: string;
+  kind: "LOVED_ONE" | "COMPANION";
+  relationship: string;
+  region: string;
+  description: string;
+  avatarUrl: string;
+  voicePitch: string;
+  voicePace: string;
+  voiceAccent: string;
+  voiceLanguages: string;
+  vocabularyCadence: string;
+  speechPatterns: string;
+  voiceSampleUrl: string;
+  companionStyle: string;
+  humorEmotionalTone: string;
+  topicsValues: string;
+  avoidBoundaries: string;
+  samplePhrases: string;
+  initialGreeting: string;
+  promptTemplate: string;
+};
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="block space-y-1.5">
-      <span className={eyebrow}>{label}</span>
+    <label className="space-y-1.5">
+      <span className={labelCls}>{label}</span>
       {children}
       {hint ? <span className="block text-[11px] text-[var(--es-text-faint)]">{hint}</span> : null}
     </label>
@@ -139,17 +139,50 @@ function FileBox({
   );
 }
 
-const SECTIONS = [
-  { id: "identity", label: "Identity" },
-  { id: "voice", label: "Voice" },
-  { id: "personality", label: "Personality" },
-  { id: "topics", label: "Topics" },
-  { id: "boundaries", label: "Boundaries" },
-  { id: "samples", label: "Samples" },
-  { id: "prompt", label: "Prompt" },
-  { id: "voice-storage", label: "Voice provider" },
-  { id: "danger", label: "Danger" },
-];
+function StepHeader({ index, total, title, blurb }: { index: number; total: number; title: string; blurb: string }) {
+  return (
+    <header className="space-y-1">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+        Step {index} of {total}
+      </p>
+      <h2 className="es-text-gradient text-xl font-semibold tracking-tight">{title}</h2>
+      <p className="max-w-2xl text-sm text-[var(--es-text-soft)]">{blurb}</p>
+    </header>
+  );
+}
+
+function ProgressBar({ index, onJump }: { index: number; onJump: (i: number) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {STEPS.map((s, i) => (
+        <button
+          key={s.key}
+          type="button"
+          onClick={() => onJump(i)}
+          className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition ${
+            i === index
+              ? "es-btn-brand text-white"
+              : i < index
+                ? "border border-[var(--es-border-accent)] bg-[var(--es-brand-soft)] text-[var(--es-text-soft)]"
+                : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-muted)]"
+          }`}
+        >
+          <span className="tabular-nums">{i + 1}</span>
+          <span>{s.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReviewRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">{label}</span>
+      <span className="truncate text-[var(--es-text-soft)]">{value || "—"}</span>
+    </div>
+  );
+}
 
 export default function EditPersonaPage() {
   const params = useParams<{ id: string }>();
@@ -159,17 +192,19 @@ export default function EditPersonaPage() {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
 
+  const [step, setStep] = useState(0);
+  const total = STEPS.length;
+
   const personaQuery = useQuery({
     queryKey: ["persona", id, uid],
     queryFn: () => apiJson<Persona>(`/personas/${id}`, { method: "GET" }),
     enabled: !!uid && !!id,
   });
 
-  // ---- Voice provider (storage) — label + uploaded sample + provider tag ----
+  // Voice provider state
   const voiceQuery = useQuery({
     queryKey: ["voice-profile", id, uid],
-    queryFn: () =>
-      apiJson<VoiceProfile | null>(`/personas/${id}/voice-profile`, { method: "GET" }),
+    queryFn: () => apiJson<VoiceProfile | null>(`/personas/${id}/voice-profile`, { method: "GET" }),
     enabled: !!uid && !!id,
   });
   const [vpLabel, setVpLabel] = useState("");
@@ -178,19 +213,98 @@ export default function EditPersonaPage() {
   const [vpMsg, setVpMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const v = voiceQuery.data;
     if (!voiceQuery.isSuccess) return;
+    const v = voiceQuery.data;
     setVpLabel(v?.name ?? personaQuery.data?.name ?? "");
     setVpSampleUrl(v?.sampleUrl ?? "");
     setVpProvider(v?.provider ?? "");
   }, [voiceQuery.data, voiceQuery.isSuccess, personaQuery.data]);
+
+  // Form state
+  const [form, setForm] = useState<FormState>({
+    name: "", kind: "LOVED_ONE", relationship: "", region: "", description: "", avatarUrl: "",
+    voicePitch: "", voicePace: "", voiceAccent: "", voiceLanguages: "", vocabularyCadence: "",
+    speechPatterns: "", voiceSampleUrl: "", companionStyle: "", humorEmotionalTone: "",
+    topicsValues: "", avoidBoundaries: "", samplePhrases: "", initialGreeting: "", promptTemplate: "",
+  });
+  const [hydrated, setHydrated] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [okFlash, setOkFlash] = useState<string | null>(null);
+
+  function patch(p: Partial<FormState>) {
+    setForm((prev) => ({ ...prev, ...p }));
+  }
+
+  // Hydrate from server
+  useEffect(() => {
+    const p = personaQuery.data;
+    if (!p) return;
+    setForm({
+      name: p.name,
+      kind: (p.kind ?? "LOVED_ONE") as FormState["kind"],
+      relationship: p.relationship ?? "",
+      region: p.voiceRegion ?? "",
+      description: p.description ?? "",
+      avatarUrl: p.avatarUrl ?? "",
+      voicePitch: p.voicePitch ?? "",
+      voicePace: p.voicePace ?? "",
+      voiceAccent: p.voiceAccent ?? "",
+      voiceLanguages: p.voiceLanguages ?? "",
+      vocabularyCadence: p.vocabularyCadence ?? "",
+      speechPatterns: p.speechPatterns ?? "",
+      voiceSampleUrl: p.voiceSampleUrl ?? "",
+      companionStyle: (p.companionStyle as string | null) ?? "",
+      humorEmotionalTone: p.humorEmotionalTone ?? "",
+      topicsValues: p.topicsValues ?? "",
+      avoidBoundaries: p.avoidBoundaries ?? "",
+      samplePhrases: p.samplePhrases ?? "",
+      initialGreeting: p.initialGreeting ?? "",
+      promptTemplate: p.promptTemplate ?? "",
+    });
+    setHydrated(true);
+  }, [personaQuery.data]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const body: Record<string, unknown> = {
+        name: form.name.trim(),
+        kind: form.kind,
+        relationship: form.relationship.trim() || null,
+        voiceRegion: form.region.trim() || null,
+        description: form.description.trim() || null,
+        avatarUrl: form.avatarUrl || null,
+        voicePitch: form.voicePitch || null,
+        voicePace: form.voicePace || null,
+        voiceAccent: form.voiceAccent.trim() || null,
+        voiceLanguages: form.voiceLanguages.trim() || null,
+        voiceSampleUrl: form.voiceSampleUrl || null,
+        vocabularyCadence: form.vocabularyCadence.trim() || null,
+        speechPatterns: form.speechPatterns.trim() || null,
+        companionStyle: form.companionStyle ? (form.companionStyle as CompanionStyle) : null,
+        humorEmotionalTone: form.humorEmotionalTone.trim() || null,
+        topicsValues: form.topicsValues.trim() || null,
+        avoidBoundaries: form.avoidBoundaries.trim() || null,
+        samplePhrases: form.samplePhrases.trim() || null,
+        initialGreeting: form.initialGreeting.trim() || undefined,
+        promptTemplate: form.promptTemplate.trim() || undefined,
+      };
+      return apiJson<Persona>(`/personas/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["persona", id, uid] });
+      void qc.invalidateQueries({ queryKey: ["personas"] });
+      setOkFlash("Saved.");
+      setTimeout(() => setOkFlash(null), 2400);
+    },
+    onError: (e) => setError(e instanceof Error ? e.message : "Save failed."),
+  });
 
   const saveVp = useMutation({
     mutationFn: () =>
       apiJson<VoiceProfile>(`/personas/${id}/voice-profile`, {
         method: "PUT",
         body: JSON.stringify({
-          name: (vpLabel.trim() || personaQuery.data?.name?.trim() || ""),
+          name: vpLabel.trim() || personaQuery.data?.name?.trim() || "",
           sampleUrl: vpSampleUrl.trim() || null,
           provider: vpProvider.trim() || null,
         }),
@@ -201,6 +315,7 @@ export default function EditPersonaPage() {
     },
     onError: (e) => setVpMsg(e instanceof Error ? e.message : "Save failed."),
   });
+
   const removeVp = useMutation({
     mutationFn: async () => {
       const res = await apiFetch(`/personas/${id}/voice-profile`, { method: "DELETE" });
@@ -215,166 +330,15 @@ export default function EditPersonaPage() {
     onError: (e) => setVpMsg(e instanceof Error ? e.message : "Remove failed."),
   });
 
-  // Form state — matches every wizard field
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<"LOVED_ONE" | "COMPANION">("LOVED_ONE");
-  const [relationship, setRelationship] = useState("");
-  const [region, setRegion] = useState("");
-  const [description, setDescription] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
-
-  const [voicePitch, setVoicePitch] = useState("");
-  const [voicePace, setVoicePace] = useState("");
-  const [voiceAccent, setVoiceAccent] = useState("");
-  const [voiceLanguages, setVoiceLanguages] = useState("");
-  const [voiceSampleUrl, setVoiceSampleUrl] = useState("");
-  const [vocabularyCadence, setVocabularyCadence] = useState("");
-  const [speechPatterns, setSpeechPatterns] = useState("");
-
-  const [companionStyle, setCompanionStyle] = useState<string>("");
-  const [humorEmotionalTone, setHumorEmotionalTone] = useState("");
-
-  const [topicsValues, setTopicsValues] = useState("");
-  const [avoidBoundaries, setAvoidBoundaries] = useState("");
-  const [samplePhrases, setSamplePhrases] = useState("");
-
-  const [initialGreeting, setInitialGreeting] = useState("");
-  const [promptTemplate, setPromptTemplate] = useState("");
-
-  const [error, setError] = useState<string | null>(null);
-  const [okFlash, setOkFlash] = useState<string | null>(null);
-  const [savedOnce, setSavedOnce] = useState(false);
-
-  // Dirty check — compare current form state to the last-loaded server data.
-  const isDirty = (() => {
-    const p = personaQuery.data;
-    if (!p || !savedOnce) return false; // Don't warn before first hydration.
-    return (
-      name !== p.name ||
-      kind !== (p.kind ?? "LOVED_ONE") ||
-      relationship !== (p.relationship ?? "") ||
-      region !== (p.voiceRegion ?? "") ||
-      description !== (p.description ?? "") ||
-      voicePitch !== (p.voicePitch ?? "") ||
-      voicePace !== (p.voicePace ?? "") ||
-      voiceAccent !== (p.voiceAccent ?? "") ||
-      voiceLanguages !== (p.voiceLanguages ?? "") ||
-      vocabularyCadence !== (p.vocabularyCadence ?? "") ||
-      speechPatterns !== (p.speechPatterns ?? "") ||
-      humorEmotionalTone !== (p.humorEmotionalTone ?? "") ||
-      topicsValues !== (p.topicsValues ?? "") ||
-      avoidBoundaries !== (p.avoidBoundaries ?? "") ||
-      samplePhrases !== (p.samplePhrases ?? "") ||
-      initialGreeting !== (p.initialGreeting ?? "") ||
-      promptTemplate !== (p.promptTemplate ?? "")
-    );
-  })();
-
-  useEffect(() => {
-    if (!isDirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [isDirty]);
-
-  // Hydrate from server
-  useEffect(() => {
-    const p = personaQuery.data;
-    if (!p) return;
-    setName(p.name);
-    setKind((p.kind ?? "LOVED_ONE") as typeof kind);
-    setRelationship(p.relationship ?? "");
-    setRegion(p.voiceRegion ?? "");
-    setDescription(p.description ?? "");
-    setAvatarUrl(p.avatarUrl ?? "");
-    setVoicePitch(p.voicePitch ?? "");
-    setVoicePace(p.voicePace ?? "");
-    setVoiceAccent(p.voiceAccent ?? "");
-    setVoiceLanguages(p.voiceLanguages ?? "");
-    setVoiceSampleUrl(p.voiceSampleUrl ?? "");
-    setVocabularyCadence(p.vocabularyCadence ?? "");
-    setSpeechPatterns(p.speechPatterns ?? "");
-    setCompanionStyle((p.companionStyle as string | null) ?? "");
-    setHumorEmotionalTone(p.humorEmotionalTone ?? "");
-    setTopicsValues(p.topicsValues ?? "");
-    setAvoidBoundaries(p.avoidBoundaries ?? "");
-    setSamplePhrases(p.samplePhrases ?? "");
-    setInitialGreeting(p.initialGreeting ?? "");
-    setPromptTemplate(p.promptTemplate ?? "");
-    setSavedOnce(true);
-  }, [personaQuery.data]);
-
-  const save = useMutation({
-    mutationFn: async () => {
-      const fullBody: Record<string, unknown> = {
-        name: name.trim(),
-        kind,
-        relationship: relationship.trim() || null,
-        voiceRegion: region.trim() || null,
-        description: description.trim() || null,
-        avatarUrl: avatarUrl || null,
-        voicePitch: voicePitch || null,
-        voicePace: voicePace || null,
-        voiceAccent: voiceAccent.trim() || null,
-        voiceLanguages: voiceLanguages.trim() || null,
-        voiceSampleUrl: voiceSampleUrl || null,
-        vocabularyCadence: vocabularyCadence.trim() || null,
-        speechPatterns: speechPatterns.trim() || null,
-        companionStyle: companionStyle ? (companionStyle as CompanionStyle) : null,
-        humorEmotionalTone: humorEmotionalTone.trim() || null,
-        topicsValues: topicsValues.trim() || null,
-        avoidBoundaries: avoidBoundaries.trim() || null,
-        samplePhrases: samplePhrases.trim() || null,
-        initialGreeting: initialGreeting.trim() || undefined,
-        promptTemplate: promptTemplate.trim() || undefined,
-      };
-      const NEW_KEYS = [
-        "relationship","voiceRegion","avatarUrl","voicePitch","voicePace",
-        "voiceAccent","voiceLanguages","voiceSampleUrl","companionStyle",
-      ];
-      try {
-        return await apiJson<Persona>(`/personas/${id}`, {
-          method: "PATCH",
-          body: JSON.stringify(fullBody),
-        });
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (/should not exist|forbidNonWhitelisted|HTTP 400/i.test(msg)) {
-          // Backend hasn't been rebuilt yet — strip new keys and retry so the user's edit still saves.
-          const legacy: Record<string, unknown> = { ...fullBody };
-          for (const k of NEW_KEYS) delete legacy[k];
-          const out = await apiJson<Persona>(`/personas/${id}`, {
-            method: "PATCH",
-            body: JSON.stringify(legacy),
-          });
-          setOkFlash("Saved (some new fields skipped — rebuild API to persist them).");
-          return out;
-        }
-        throw err;
-      }
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["persona", id, uid] });
-      void qc.invalidateQueries({ queryKey: ["personas"] });
-      setOkFlash((cur) => cur ?? "Saved.");
-      setTimeout(() => setOkFlash(null), 2400);
-    },
-    onError: (e) => setError(e instanceof Error ? e.message : "Save failed."),
-  });
-
   const archive = useMutation({
     mutationFn: (val: boolean) =>
-      apiJson<Persona>(`/personas/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isArchived: val }),
-      }),
+      apiJson<Persona>(`/personas/${id}`, { method: "PATCH", body: JSON.stringify({ isArchived: val }) }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["persona", id, uid] });
       void qc.invalidateQueries({ queryKey: ["personas"] });
     },
   });
+
   const remove = useMutation({
     mutationFn: () => apiJson<{ ok: true }>(`/personas/${id}`, { method: "DELETE" }),
     onSuccess: () => {
@@ -383,11 +347,12 @@ export default function EditPersonaPage() {
     },
   });
 
-  if (personaQuery.isLoading) {
+  if (personaQuery.isLoading || !hydrated) {
     return (
-      <div className="mx-auto max-w-5xl space-y-3 py-12">
+      <div className="mx-auto max-w-4xl space-y-3 py-12">
         <div className="es-card h-12 animate-pulse rounded-2xl" />
-        <div className="es-card h-32 animate-pulse rounded-2xl" />
+        <div className="es-card h-10 animate-pulse rounded-2xl" />
+        <div className="es-card h-64 animate-pulse rounded-2xl" />
       </div>
     );
   }
@@ -402,249 +367,285 @@ export default function EditPersonaPage() {
   const archived = personaQuery.data?.isArchived ?? false;
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
-      <aside className="hidden lg:sticky lg:top-24 lg:block lg:self-start">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
-          Edit persona
-        </p>
-        <ul className="mt-3 space-y-1 text-sm">
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <a
-                href={`#${s.id}`}
-                className="block rounded-lg px-3 py-1.5 text-[var(--es-text-soft)] hover:bg-white/5 hover:text-[var(--es-text)]"
-              >
-                {s.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-6 space-y-2 text-xs">
-          <Link href={`/personas/${id}`} className="es-btn-ghost block rounded-full px-3 py-1.5 text-center font-medium">
-            View profile
+    <div className="mx-auto max-w-4xl space-y-5 pb-12">
+      {/* Header */}
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+            ← Personas
           </Link>
-          <Link href="/chat" className="es-btn-ghost block rounded-full px-3 py-1.5 text-center font-medium">
-            Open chat
-          </Link>
+          <p className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">
+            EDITING PERSONA
+          </p>
+          <h1 className="es-text-gradient text-2xl font-semibold tracking-tight sm:text-3xl">
+            {form.name || "Persona"}
+          </h1>
+          {archived ? <p className="mt-1 text-xs text-amber-200/90">This persona is archived.</p> : null}
         </div>
-      </aside>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={save.isPending}
+            onClick={() => { setError(null); save.mutate(); }}
+            className="es-btn-brand rounded-full px-5 py-2 text-xs font-semibold disabled:opacity-40"
+          >
+            {save.isPending ? "Saving…" : "Save changes"}
+          </button>
+        </div>
+      </header>
 
-      <div className="space-y-5">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
-              ← Personas
-            </Link>
-            <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
-              EDIT
-            </p>
-            <h1 className="es-text-gradient text-2xl font-semibold tracking-tight sm:text-3xl">
-              {name || "Persona"}
-            </h1>
-            {archived ? (
-              <p className="mt-1 text-xs text-amber-200/90">This persona is archived.</p>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isDirty ? (
-              <span className="text-[11px] text-amber-200/80">Unsaved changes</span>
-            ) : null}
+      {error ? (
+        <p className="rounded-xl border border-rose-500/30 bg-rose-950/30 px-3 py-2 text-sm text-rose-200">{error}</p>
+      ) : null}
+      {okFlash ? (
+        <p className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-3 py-2 text-sm text-emerald-100/90">{okFlash}</p>
+      ) : null}
+
+      <ProgressBar index={step} onJump={setStep} />
+
+      <div className="es-card-strong space-y-5 rounded-2xl p-5 sm:p-6">
+        {/* Step 1 — Identity */}
+        {step === 0 ? (
+          <>
+            <StepHeader index={1} total={total} title="Identity" blurb="The basics — their name, your relationship, and a photo if you have one." />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Their name (or how you call them)">
+                <input value={form.name} onChange={(e) => patch({ name: e.target.value })} className={inputCls} maxLength={200} placeholder="Dadi, Maa, Ravi-uncle…" />
+              </Field>
+              <Field label="Kind">
+                <select value={form.kind} onChange={(e) => patch({ kind: e.target.value as FormState["kind"] })} className={inputCls}>
+                  <option value="LOVED_ONE">Loved one (real person)</option>
+                  <option value="COMPANION">Companion (AI persona)</option>
+                </select>
+              </Field>
+              <Field label="Relationship to you">
+                <input value={form.relationship} onChange={(e) => patch({ relationship: e.target.value })} className={inputCls} placeholder="Grandmother, best friend, mentor…" />
+              </Field>
+              <Field label="Region / hometown">
+                <input value={form.region} onChange={(e) => patch({ region: e.target.value })} className={inputCls} placeholder="Lucknow, India · Brooklyn, NY" />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="A few lines about them" hint="Tell the AI how you'd describe this person to a friend.">
+                  <textarea value={form.description} onChange={(e) => patch({ description: e.target.value })} rows={4} className={`${inputCls} resize-y`} maxLength={4000} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2">
+                <Field label="Avatar photo">
+                  <FileBox value={form.avatarUrl} onChange={(url) => patch({ avatarUrl: url })} accept="image/*" label="Choose photo from PC" />
+                </Field>
+              </div>
+            </div>
+          </>
+        ) : null}
+
+        {/* Step 2 — Voice */}
+        {step === 1 ? (
+          <>
+            <StepHeader index={2} total={total} title="How did they sound?" blurb="Pitch, pace, accent, languages. Add a 10–30 second voice clip if you have one." />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Pitch">
+                <select value={form.voicePitch} onChange={(e) => patch({ voicePitch: e.target.value })} className={inputCls}>
+                  {PITCHES.map((p) => <option key={p} value={p}>{p || "—"}</option>)}
+                </select>
+              </Field>
+              <Field label="Pace">
+                <select value={form.voicePace} onChange={(e) => patch({ voicePace: e.target.value })} className={inputCls}>
+                  {PACES.map((p) => <option key={p} value={p}>{p || "—"}</option>)}
+                </select>
+              </Field>
+              <Field label="Accent">
+                <input value={form.voiceAccent} onChange={(e) => patch({ voiceAccent: e.target.value })} className={inputCls} placeholder="Punjabi-leaning Hindi · Soft South Indian English" />
+              </Field>
+              <Field label="Languages they mixed in">
+                <input value={form.voiceLanguages} onChange={(e) => patch({ voiceLanguages: e.target.value })} className={inputCls} placeholder="Hindi, Punjabi, English" />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Vocabulary & cadence" hint="Filler words, nicknames, signature phrases, how they paused.">
+                  <textarea value={form.vocabularyCadence} onChange={(e) => patch({ vocabularyCadence: e.target.value })} rows={4} className={`${inputCls} resize-y`} maxLength={16000} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2">
+                <Field label="Speech patterns" hint="How they spoke when happy, sad, scolding, laughing.">
+                  <textarea value={form.speechPatterns} onChange={(e) => patch({ speechPatterns: e.target.value })} rows={3} className={`${inputCls} resize-y`} maxLength={16000} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2">
+                <Field label="Voice sample" hint="An audio file from your PC — even 10–30 seconds helps a lot.">
+                  <FileBox value={form.voiceSampleUrl} onChange={(url) => patch({ voiceSampleUrl: url })} accept="audio/*" preview="audio" label="Upload voice clip" />
+                </Field>
+              </div>
+            </div>
+          </>
+        ) : null}
+
+        {/* Step 3 — Personality */}
+        {step === 2 ? (
+          <>
+            <StepHeader index={3} total={total} title="Their personality" blurb="Sense of humor, warmth, directness, the colors of their mood." />
+            <div className="grid grid-cols-1 gap-4">
+              <Field label="Companion archetype (optional)">
+                <select value={form.companionStyle} onChange={(e) => patch({ companionStyle: e.target.value })} className={inputCls}>
+                  {COMPANION_STYLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </Field>
+              <Field label="Humor, warmth & emotional range" hint="Were they sarcastic, gentle, blunt, dramatic, restrained? When did they laugh?">
+                <textarea value={form.humorEmotionalTone} onChange={(e) => patch({ humorEmotionalTone: e.target.value })} rows={6} className={`${inputCls} resize-y`} maxLength={16000} />
+              </Field>
+            </div>
+          </>
+        ) : null}
+
+        {/* Step 4 — Topics */}
+        {step === 3 ? (
+          <>
+            <StepHeader index={4} total={total} title="What did they care about?" blurb="People, places, food, music, causes — the substance of their conversations." />
+            <Field label="Topics & values" hint="Comma-separated is fine. Names of people, hobbies, places, beliefs.">
+              <textarea value={form.topicsValues} onChange={(e) => patch({ topicsValues: e.target.value })} rows={7} className={`${inputCls} resize-y`} maxLength={16000} />
+            </Field>
+          </>
+        ) : null}
+
+        {/* Step 5 — Boundaries */}
+        {step === 4 ? (
+          <>
+            <StepHeader index={5} total={total} title="Boundaries" blurb="What should the AI never do or say? Topics they'd hate. Words they'd never use." />
+            <Field label="Avoid / never say">
+              <textarea value={form.avoidBoundaries} onChange={(e) => patch({ avoidBoundaries: e.target.value })} rows={7} className={`${inputCls} resize-y`} maxLength={16000} />
+            </Field>
+          </>
+        ) : null}
+
+        {/* Step 6 — Greeting */}
+        {step === 5 ? (
+          <>
+            <StepHeader index={6} total={total} title="The first thing they say" blurb="A single greeting line, sample phrases, and an optional prompt template." />
+            <Field label="Opening greeting" hint="One line. Like 'Arre beta, kya haal hai?'">
+              <input value={form.initialGreeting} onChange={(e) => patch({ initialGreeting: e.target.value })} className={inputCls} maxLength={1000} />
+            </Field>
+            <Field label="Sample phrases" hint="One line per row — actual things they'd say. The AI leans on these heavily.">
+              <textarea value={form.samplePhrases} onChange={(e) => patch({ samplePhrases: e.target.value })} rows={6} className={`${inputCls} resize-y`} maxLength={16000} />
+            </Field>
+            <Field label="Custom prompt template (advanced)" hint="Leave blank — the AI assembles one from your other answers.">
+              <textarea value={form.promptTemplate} onChange={(e) => patch({ promptTemplate: e.target.value })} rows={6} className={`${inputCls} resize-y font-mono text-xs`} maxLength={32000} />
+            </Field>
+          </>
+        ) : null}
+
+        {/* Step 7 — Voice provider */}
+        {step === 6 ? (
+          <>
+            <StepHeader index={7} total={total} title="Voice file storage" blurb="Optional metadata for future voice cloning or TTS. Upload a sample from your PC." />
+            <Field label="Label">
+              <input value={vpLabel} onChange={(e) => setVpLabel(e.target.value)} className={inputCls} placeholder={personaQuery.data?.name} maxLength={200} />
+            </Field>
+            <Field label="Audio sample (from PC)">
+              <FileBox value={vpSampleUrl} onChange={setVpSampleUrl} accept="audio/*" preview="audio" label="Upload audio sample" />
+            </Field>
+            <Field label="Provider tag" hint="e.g. custom, elevenlabs — wired up later when TTS goes live.">
+              <input value={vpProvider} onChange={(e) => setVpProvider(e.target.value)} className={inputCls} placeholder="custom" maxLength={120} />
+            </Field>
+            {vpMsg ? <p className="text-xs text-amber-200/90">{vpMsg}</p> : null}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={saveVp.isPending}
+                onClick={() => { setVpMsg(null); saveVp.mutate(); }}
+                className="es-btn-brand rounded-full px-5 py-2 text-xs font-semibold disabled:opacity-40"
+              >
+                {saveVp.isPending ? "Saving…" : "Save voice file"}
+              </button>
+              {voiceQuery.data ? (
+                <button
+                  type="button"
+                  disabled={removeVp.isPending}
+                  onClick={() => {
+                    if (!window.confirm("Remove stored voice file?")) return;
+                    setVpMsg(null);
+                    removeVp.mutate();
+                  }}
+                  className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium disabled:opacity-40"
+                >
+                  {removeVp.isPending ? "Removing…" : "Remove"}
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+
+        {/* Step 8 — Review */}
+        {step === 7 ? (
+          <>
+            <StepHeader index={8} total={total} title="Looks good?" blurb="Quick check. Hit 'Save changes' when you're happy." />
+            <div className="space-y-3 text-sm">
+              <ReviewRow label="Name" value={form.name} />
+              <ReviewRow label="Kind" value={form.kind === "LOVED_ONE" ? "Loved one" : "Companion"} />
+              <ReviewRow label="Relationship" value={form.relationship} />
+              <ReviewRow label="Region" value={form.region} />
+              <ReviewRow label="Voice" value={[form.voicePitch, form.voicePace, form.voiceAccent].filter(Boolean).join(" · ")} />
+              <ReviewRow label="Languages" value={form.voiceLanguages} />
+              <ReviewRow label="Avatar" value={form.avatarUrl ? "uploaded" : "—"} />
+              <ReviewRow label="Voice sample" value={form.voiceSampleUrl ? "uploaded" : "—"} />
+              <ReviewRow label="Greeting" value={form.initialGreeting} />
+            </div>
+
+            {/* Danger zone inside review */}
+            <div className="mt-6 rounded-xl border border-rose-500/20 bg-rose-950/20 p-4 space-y-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-300/70">Danger zone</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={archive.isPending}
+                  onClick={() => archive.mutate(!archived)}
+                  className="es-btn-ghost rounded-full px-4 py-1.5 text-xs font-medium disabled:opacity-40"
+                >
+                  {archive.isPending ? "…" : archived ? "Restore from archive" : "Archive persona"}
+                </button>
+                <button
+                  type="button"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    if (window.confirm("Delete this persona? Existing chats stay but you can no longer talk as them.")) {
+                      remove.mutate();
+                    }
+                  }}
+                  className="rounded-full border border-rose-500/30 bg-rose-500/10 px-4 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/20 disabled:opacity-40"
+                >
+                  {remove.isPending ? "Deleting…" : "Delete persona"}
+                </button>
+              </div>
+            </div>
+          </>
+        ) : null}
+
+        {/* Footer nav */}
+        <div className="flex items-center justify-between border-t border-[var(--es-border)] pt-4">
+          <button
+            type="button"
+            disabled={step === 0}
+            onClick={() => setStep((i) => Math.max(0, i - 1))}
+            className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium disabled:opacity-30"
+          >
+            Back
+          </button>
+          {step < total - 1 ? (
             <button
               type="button"
-              disabled={save.isPending}
-              onClick={() => save.mutate()}
-              className="es-btn-brand rounded-full px-5 py-2 text-xs font-semibold disabled:opacity-40"
+              onClick={() => setStep((i) => Math.min(total - 1, i + 1))}
+              className="es-btn-brand rounded-full px-5 py-2 text-xs font-semibold"
+            >
+              Next
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!form.name.trim() || save.isPending}
+              onClick={() => { setError(null); save.mutate(); }}
+              className="es-btn-brand rounded-full px-6 py-2 text-xs font-semibold disabled:opacity-40"
             >
               {save.isPending ? "Saving…" : "Save changes"}
             </button>
-          </div>
-        </header>
-
-        {error ? (
-          <p className="rounded-xl border border-rose-500/30 bg-rose-950/30 px-3 py-2 text-sm text-rose-200">
-            {error}
-          </p>
-        ) : null}
-        {okFlash ? (
-          <p className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-3 py-2 text-sm text-emerald-100/90">
-            {okFlash}
-          </p>
-        ) : null}
-
-        {/* IDENTITY */}
-        <Section id="identity" title="Identity" hint="Basics — the person and how you knew them.">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Name">
-              <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} maxLength={200} />
-            </Field>
-            <Field label="Kind">
-              <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={inputCls}>
-                <option value="LOVED_ONE">Loved one (real person)</option>
-                <option value="COMPANION">Companion (AI persona)</option>
-              </select>
-            </Field>
-            <Field label="Relationship">
-              <input value={relationship} onChange={(e) => setRelationship(e.target.value)} className={inputCls} placeholder="Grandmother, mentor, best friend…" />
-            </Field>
-            <Field label="Region / hometown">
-              <input value={region} onChange={(e) => setRegion(e.target.value)} className={inputCls} placeholder="Lucknow, India · Brooklyn, NY" />
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label="Short description" hint="A few lines about them — the model uses this for warmth.">
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} className={`${inputCls} resize-y`} maxLength={4000} />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field label="Avatar photo">
-                <FileBox value={avatarUrl} onChange={setAvatarUrl} accept="image/*" label="Choose photo from PC" />
-              </Field>
-            </div>
-          </div>
-        </Section>
-
-        {/* VOICE */}
-        <Section id="voice" title="Voice" hint="How they sounded — pitch, pace, accent, languages, signature words.">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Pitch">
-              <select value={voicePitch} onChange={(e) => setVoicePitch(e.target.value)} className={inputCls}>
-                {PITCHES.map((p) => <option key={p} value={p}>{p || "—"}</option>)}
-              </select>
-            </Field>
-            <Field label="Pace">
-              <select value={voicePace} onChange={(e) => setVoicePace(e.target.value)} className={inputCls}>
-                {PACES.map((p) => <option key={p} value={p}>{p || "—"}</option>)}
-              </select>
-            </Field>
-            <Field label="Accent">
-              <input value={voiceAccent} onChange={(e) => setVoiceAccent(e.target.value)} className={inputCls} placeholder="Punjabi-leaning Hindi · Soft South Indian English" />
-            </Field>
-            <Field label="Languages they mixed in">
-              <input value={voiceLanguages} onChange={(e) => setVoiceLanguages(e.target.value)} className={inputCls} placeholder="Hindi, Punjabi, English" />
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label="Vocabulary & cadence" hint="Filler words, nicknames, signature phrases, how they paused.">
-                <textarea value={vocabularyCadence} onChange={(e) => setVocabularyCadence(e.target.value)} rows={4} className={`${inputCls} resize-y`} maxLength={16000} />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field label="Speech patterns" hint="How they spoke when happy, sad, scolding, laughing.">
-                <textarea value={speechPatterns} onChange={(e) => setSpeechPatterns(e.target.value)} rows={3} className={`${inputCls} resize-y`} maxLength={16000} />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field label="Voice sample" hint="An audio file from your PC — even 10–30 seconds helps a lot.">
-                <FileBox value={voiceSampleUrl} onChange={setVoiceSampleUrl} accept="audio/*" preview="audio" label="Upload voice clip" />
-              </Field>
-            </div>
-          </div>
-        </Section>
-
-        {/* PERSONALITY */}
-        <Section id="personality" title="Personality" hint="Sense of humor, warmth, directness, the colors of their mood.">
-          <Field label="Companion archetype (optional)">
-            <select value={companionStyle} onChange={(e) => setCompanionStyle(e.target.value)} className={inputCls}>
-              {COMPANION_STYLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </Field>
-          <Field label="Humor, warmth & emotional range">
-            <textarea value={humorEmotionalTone} onChange={(e) => setHumorEmotionalTone(e.target.value)} rows={6} className={`${inputCls} resize-y`} maxLength={16000} />
-          </Field>
-        </Section>
-
-        {/* TOPICS */}
-        <Section id="topics" title="Topics & values" hint="People, places, food, music, causes, beliefs.">
-          <Field label="Topics & values">
-            <textarea value={topicsValues} onChange={(e) => setTopicsValues(e.target.value)} rows={6} className={`${inputCls} resize-y`} maxLength={16000} />
-          </Field>
-        </Section>
-
-        {/* BOUNDARIES */}
-        <Section id="boundaries" title="Boundaries" hint="What should the AI never do or say? Topics they'd hate. Words they'd never use.">
-          <Field label="Avoid / never say">
-            <textarea value={avoidBoundaries} onChange={(e) => setAvoidBoundaries(e.target.value)} rows={6} className={`${inputCls} resize-y`} maxLength={16000} />
-          </Field>
-        </Section>
-
-        {/* SAMPLES */}
-        <Section id="samples" title="Sample phrases" hint="One line per row — actual things they'd say. The model leans on these heavily.">
-          <Field label="Sample phrases">
-            <textarea value={samplePhrases} onChange={(e) => setSamplePhrases(e.target.value)} rows={8} className={`${inputCls} resize-y`} maxLength={16000} />
-          </Field>
-        </Section>
-
-        {/* PROMPT */}
-        <Section id="prompt" title="Greeting & prompt" hint="Edit if you want surgical control over the system prompt. Otherwise the AI assembles one from your other fields.">
-          <Field label="Opening greeting" hint="One line. Like 'Arre beta, kya haal hai?'">
-            <input value={initialGreeting} onChange={(e) => setInitialGreeting(e.target.value)} className={inputCls} maxLength={1000} />
-          </Field>
-          <Field label="Prompt template (advanced)">
-            <textarea value={promptTemplate} onChange={(e) => setPromptTemplate(e.target.value)} rows={10} className={`${inputCls} resize-y font-mono text-xs`} maxLength={32000} />
-          </Field>
-        </Section>
-
-        {/* VOICE PROVIDER (storage) */}
-        <Section id="voice-storage" title="Voice provider (storage)" hint="Optional metadata for future TTS / voice cloning. Sample audio comes from your PC — no URL pasting.">
-          <Field label="Label">
-            <input value={vpLabel} onChange={(e) => setVpLabel(e.target.value)} className={inputCls} placeholder={personaQuery.data?.name} maxLength={200} />
-          </Field>
-          <Field label="Audio sample (file from PC)">
-            <FileBox value={vpSampleUrl} onChange={setVpSampleUrl} accept="audio/*" preview="audio" label="Upload audio sample" />
-          </Field>
-          <Field label="Provider tag" hint="e.g. custom, elevenlabs — wired up later when TTS goes live.">
-            <input value={vpProvider} onChange={(e) => setVpProvider(e.target.value)} className={inputCls} placeholder="custom" maxLength={120} />
-          </Field>
-          {vpMsg ? <p className="text-xs text-amber-200/90">{vpMsg}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={saveVp.isPending}
-              onClick={() => { setVpMsg(null); saveVp.mutate(); }}
-              className="es-btn-brand rounded-full px-5 py-2 text-xs font-semibold disabled:opacity-40"
-            >
-              {saveVp.isPending ? "Saving…" : "Save voice provider"}
-            </button>
-            {voiceQuery.data ? (
-              <button
-                type="button"
-                disabled={removeVp.isPending}
-                onClick={() => {
-                  if (!window.confirm("Remove stored voice provider?")) return;
-                  setVpMsg(null);
-                  removeVp.mutate();
-                }}
-                className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium disabled:opacity-40"
-              >
-                {removeVp.isPending ? "Removing…" : "Remove"}
-              </button>
-            ) : null}
-          </div>
-        </Section>
-
-        {/* DANGER */}
-        <Section id="danger" title="Danger zone" hint="Archive to hide from lists; delete to remove (soft-delete in DB; chats remain).">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={archive.isPending}
-              onClick={() => archive.mutate(!archived)}
-              className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium disabled:opacity-40"
-            >
-              {archive.isPending ? "…" : archived ? "Restore from archive" : "Archive persona"}
-            </button>
-            <button
-              type="button"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm("Delete this persona? Existing chats stay, but you can no longer talk as them.")) {
-                  remove.mutate();
-                }
-              }}
-              className="rounded-full border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-200 hover:bg-rose-500/20 disabled:opacity-40"
-            >
-              {remove.isPending ? "Deleting…" : "Delete persona"}
-            </button>
-          </div>
-        </Section>
+          )}
+        </div>
       </div>
     </div>
   );
