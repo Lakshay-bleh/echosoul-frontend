@@ -76,9 +76,8 @@ function MemoriesPageContent() {
     enabled: !!uid && mainTab === "library",
   });
 
-  const items = memoriesQuery.data?.items ?? [];
-
   const filteredItems = useMemo(() => {
+    const items = memoriesQuery.data?.items ?? [];
     const q = searchQuery.trim().toLowerCase();
     if (!q) return items;
     return items.filter((m) => {
@@ -87,7 +86,7 @@ function MemoriesPageContent() {
       const p = (m.persona?.name ?? "").toLowerCase();
       return t.includes(q) || c.includes(q) || p.includes(q);
     });
-  }, [items, searchQuery]);
+  }, [memoriesQuery.data?.items, searchQuery]);
 
   const newMemoryHref = personaFilter
     ? `/memories/new?personaId=${encodeURIComponent(personaFilter)}`

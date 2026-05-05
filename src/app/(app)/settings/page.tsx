@@ -208,6 +208,7 @@ export default function SettingsPage() {
     setAppearancePattern(p.appearancePattern?.trim() || "none");
     setWallpaperDashDraft(p.wallpaperDashboardUrl ?? "");
     setWallpaperChatDraft(p.wallpaperChatUrl ?? "");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.preferences?.updatedAt]);
 
   const saveMut = useMutation({

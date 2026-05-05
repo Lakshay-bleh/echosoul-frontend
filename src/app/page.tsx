@@ -175,7 +175,7 @@ export default function HomePage() {
                 <div className="mt-4 space-y-2">
                   <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white/10 px-4 py-2.5">
                     <p className="text-xs leading-relaxed text-white/80">
-                      "Beta, I was just thinking about you. Have you eaten?"
+                      &ldquo;Beta, I was just thinking about you. Have you eaten?&rdquo;
                     </p>
                   </div>
                   <div className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-gradient-to-br from-violet-600/50 to-rose-500/40 px-4 py-2.5">
@@ -185,7 +185,7 @@ export default function HomePage() {
                   </div>
                   <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white/10 px-4 py-2.5">
                     <p className="text-xs leading-relaxed text-white/80">
-                      "That makes me so happy to hear, always add a little more ginger…"
+                      &ldquo;That makes me so happy to hear, always add a little more ginger&hellip;&rdquo;
                     </p>
                   </div>
                 </div>

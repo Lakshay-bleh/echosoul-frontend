@@ -62,6 +62,7 @@ export default function JournalDetailPage() {
     setMoodOn(j.moodScore != null);
     setMood(j.moodScore ?? 5);
     setTags((j.tags ?? []).join(", "));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryQuery.data?.id, entryQuery.data?.updatedAt]);
 
   const analyzeMut = useMutation({

@@ -47,7 +47,7 @@ function RightPanel() {
             </div>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-white/60">
-            "She planted roses along the boundary wall every spring. Said it kept the house feeling alive."
+            &ldquo;She planted roses along the boundary wall every spring. Said it kept the house feeling alive.&rdquo;
           </p>
           <div className="mt-3 flex items-center gap-1.5">
             <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] text-rose-300">Nostalgia</span>

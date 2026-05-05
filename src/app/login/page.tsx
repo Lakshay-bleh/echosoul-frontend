@@ -127,7 +127,7 @@ function RightPanel() {
           </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-white/70">
-          "Beta, I was just thinking about you. How are you doing today?"
+          &ldquo;Beta, I was just thinking about you. How are you doing today?&rdquo;
         </p>
         <div className="mt-3 flex items-center gap-1.5">
           <span className="rounded-full bg-violet-500/20 px-2.5 py-0.5 text-[10px] font-medium text-violet-300">Memory</span>
