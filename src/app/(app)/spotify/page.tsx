@@ -663,7 +663,7 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
           trackName: track.name,
           artistName: track.artists.map((a) => a.name).join(", "),
           albumName: track.album.name,
-          albumArtUrl: track.album.images[0]?.url,
+          albumArtUrl: track.album?.images?.[0]?.url,
           personaId: personaId || null,
           userNote: note.trim() || null,
         }),
