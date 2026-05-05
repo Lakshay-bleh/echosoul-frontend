@@ -2,65 +2,43 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { apiJson } from "@/lib/api";
 import type { Persona, SpotifyIntegrationStatus } from "@/types/api";
-
-// ── Spotify SDK types ──────────────────────────────────────────────────────────
-
-declare global {
-  interface Window {
-    Spotify: {
-      Player: new (opts: {
-        name: string;
-        getOAuthToken: (cb: (token: string) => void) => void;
-        volume?: number;
-      }) => SpotifySDKPlayer;
-    };
-    onSpotifyWebPlaybackSDKReady: () => void;
-  }
-}
-
-type SpotifySDKPlayer = {
-  connect(): Promise<boolean>;
-  disconnect(): void;
-  addListener(event: string, cb: (data: unknown) => void): void;
-  removeListener(event: string): void;
-  getCurrentState(): Promise<SDKState | null>;
-  setVolume(v: number): Promise<void>;
-  pause(): Promise<void>;
-  resume(): Promise<void>;
-  togglePlay(): Promise<void>;
-  seek(ms: number): Promise<void>;
-  previousTrack(): Promise<void>;
-  nextTrack(): Promise<void>;
-};
-
-type SDKTrack = {
-  id: string | null;
-  uri: string;
-  name: string;
-  duration_ms: number;
-  artists: Array<{ name: string; uri: string }>;
-  album: { name: string; uri: string; images: Array<{ url: string }> };
-};
-
-type SDKState = {
-  paused: boolean;
-  position: number;
-  duration: number;
-  track_window: { current_track: SDKTrack; next_tracks: SDKTrack[]; previous_tracks: SDKTrack[] };
-  shuffle: boolean;
-  repeat_mode: number;
-};
 
 // ── API types ──────────────────────────────────────────────────────────────────
 
 type SpotifyImage = { url: string; width: number | null; height: number | null };
 type SpotifyArtist = { id: string; name: string; uri: string };
-type SpotifyAlbum = { id: string; name: string; uri: string; images: SpotifyImage[]; artists: SpotifyArtist[]; release_date: string; total_tracks: number; tracks?: { items: SpotifyTrack[] } };
-type SpotifyTrack = { id: string; name: string; uri: string; duration_ms: number; artists: SpotifyArtist[]; album: SpotifyAlbum; explicit: boolean; external_urls: { spotify: string } };
-type SearchResults = { tracks?: { items: SpotifyTrack[] }; albums?: { items: SpotifyAlbum[] }; artists?: { items: Array<{ id: string; name: string; uri: string; images: SpotifyImage[]; genres: string[] }> } };
+type SpotifyAlbum = {
+  id: string; name: string; uri: string;
+  images: SpotifyImage[];
+  artists: SpotifyArtist[];
+  release_date: string;
+  total_tracks: number;
+  tracks?: { items: SpotifyTrack[] };
+};
+type SpotifyTrack = {
+  id: string; name: string; uri: string;
+  duration_ms: number;
+  artists: SpotifyArtist[];
+  album: SpotifyAlbum;
+  explicit: boolean;
+  external_urls: { spotify: string };
+};
+type PlayerState = {
+  is_playing: boolean;
+  progress_ms: number;
+  item: SpotifyTrack | null;
+  device: { id: string; name: string; type: string; volume_percent: number } | null;
+  shuffle_state: boolean;
+  repeat_state: "off" | "track" | "context";
+} | null;
+type SearchResults = {
+  tracks?: { items: SpotifyTrack[] };
+  albums?: { items: SpotifyAlbum[] };
+  artists?: { items: Array<{ id: string; name: string; uri: string; images: SpotifyImage[]; genres: string[] }> };
+};
 type SavedTracksPage = { items: Array<{ added_at: string; track: SpotifyTrack }>; total: number; next: string | null };
 type RecentlyPlayed = { items: Array<{ played_at: string; track: SpotifyTrack }> };
 type Tab = "search" | "library" | "recent";
@@ -106,121 +84,51 @@ export default function SpotifyPage() {
     );
   }
 
-  return <SpotifyPlayer status={status.data} />;
+  return <SpotifyApp status={status.data} />;
 }
 
-// ── Web Playback SDK hook ──────────────────────────────────────────────────────
+// ── App shell ──────────────────────────────────────────────────────────────────
 
-function useSpotifySDK() {
-  const [sdkState, setSdkState] = useState<SDKState | null>(null);
-  const [deviceId, setDeviceId] = useState<string | null>(null);
-  const [sdkReady, setSdkReady] = useState(false);
-  const playerRef = useRef<SpotifySDKPlayer | null>(null);
-  const tokenRef = useRef<string>("");
-
-  const token = useQuery({
-    queryKey: ["spotify-token"],
-    queryFn: () => apiJson<{ accessToken: string }>("/integrations/spotify/token"),
-    staleTime: 50 * 60 * 1000,
-    refetchInterval: 55 * 60 * 1000,
-  });
-
-  useEffect(() => {
-    if (token.data) tokenRef.current = token.data.accessToken;
-  }, [token.data]);
-
-  const initSDK = useCallback(() => {
-    if (!tokenRef.current || playerRef.current) return;
-
-    const player = new window.Spotify.Player({
-      name: "EchoSoul",
-      getOAuthToken: (cb) => {
-        apiJson<{ accessToken: string }>("/integrations/spotify/token")
-          .then((r) => { tokenRef.current = r.accessToken; cb(r.accessToken); })
-          .catch(() => cb(tokenRef.current));
-      },
-      volume: 0.8,
-    });
-
-    player.addListener("ready", (data) => {
-      const { device_id } = data as { device_id: string };
-      setDeviceId(device_id);
-      setSdkReady(true);
-      apiJson("/integrations/spotify/player/device", {
-        method: "PUT",
-        body: JSON.stringify({ deviceId: device_id }),
-      }).catch(() => null);
-    });
-
-    player.addListener("player_state_changed", (state) => {
-      setSdkState(state as SDKState | null);
-    });
-
-    player.addListener("not_ready", () => setSdkReady(false));
-    player.addListener("initialization_error", (e) => console.warn("Spotify SDK init error", e));
-    player.addListener("authentication_error", (e) => console.warn("Spotify SDK auth error", e));
-    player.addListener("account_error", () => console.warn("Spotify Premium required for in-browser playback"));
-
-    player.connect();
-    playerRef.current = player;
-  }, []);
-
-  useEffect(() => {
-    if (!token.data) return;
-    if (window.Spotify) {
-      initSDK();
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://sdk.scdn.co/spotify-player.js";
-    script.async = true;
-    document.body.appendChild(script);
-    window.onSpotifyWebPlaybackSDKReady = initSDK;
-    return () => {
-      playerRef.current?.disconnect();
-      playerRef.current = null;
-    };
-  }, [token.data, initSDK]);
-
-  return { sdkState, deviceId, sdkReady, player: playerRef };
-}
-
-// ── Player shell ───────────────────────────────────────────────────────────────
-
-function SpotifyPlayer({ status }: { status: SpotifyIntegrationStatus }) {
+function SpotifyApp({ status }: { status: SpotifyIntegrationStatus }) {
   const [tab, setTab] = useState<Tab>("search");
   const [selectedAlbum, setSelectedAlbum] = useState<SpotifyAlbum | null>(null);
   const [addingTrack, setAddingTrack] = useState<SpotifyTrack | null>(null);
-  const { sdkState, sdkReady, player } = useSpotifySDK();
+  const qc = useQueryClient();
+
+  const player = useQuery({
+    queryKey: ["spotify-player"],
+    queryFn: () => apiJson<PlayerState>("/integrations/spotify/player"),
+    refetchInterval: 4_000,
+    staleTime: 3_000,
+  });
+
+  const ps = player.data ?? null;
 
   return (
-    <div className="mx-auto max-w-5xl pb-16">
+    <div className="mx-auto max-w-5xl pb-20">
       <header className="mb-5 flex items-center justify-between">
         <div>
           <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-text)]">Back</Link>
           <h1 className="es-text-gradient mt-2 text-2xl font-semibold tracking-tight">Spotify</h1>
           <p className="text-xs text-[var(--es-text-muted)]">{status.displayName ?? status.spotifyUserId}</p>
         </div>
-        <div className="text-right text-xs text-[var(--es-text-muted)]">
-          {sdkReady ? (
-            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
-              Player ready
-            </span>
-          ) : (
-            <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[var(--es-text-muted)]">
-              Connecting...
-            </span>
-          )}
-        </div>
+        {ps?.device && (
+          <div className="flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-300">
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+            {ps.device.name}
+          </div>
+        )}
       </header>
 
-      <EmbeddedPlayer sdkState={sdkState} sdkReady={sdkReady} player={player} />
+      <NowPlayingCard ps={ps} onAddToMemory={setAddingTrack} onRefresh={() => qc.invalidateQueries({ queryKey: ["spotify-player"] })} />
 
       <nav className="mt-5 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
         {(["search", "library", "recent"] as Tab[]).map((t) => (
           <button key={t} type="button" onClick={() => { setTab(t); setSelectedAlbum(null); }}
             className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition ${
-              tab === t ? "es-btn-brand text-white" : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
+              tab === t
+                ? "es-btn-brand text-white"
+                : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
             }`}>
             {t === "search" ? "Search" : t === "library" ? "My Library" : "Recently Played"}
           </button>
@@ -244,140 +152,189 @@ function SpotifyPlayer({ status }: { status: SpotifyIntegrationStatus }) {
   );
 }
 
-// ── Embedded player ────────────────────────────────────────────────────────────
+// ── Now Playing card ───────────────────────────────────────────────────────────
 
-function EmbeddedPlayer({
-  sdkState,
-  sdkReady,
-  player,
+function NowPlayingCard({
+  ps,
+  onAddToMemory,
+  onRefresh,
 }: {
-  sdkState: SDKState | null;
-  sdkReady: boolean;
-  player: React.MutableRefObject<SpotifySDKPlayer | null>;
+  ps: PlayerState;
+  onAddToMemory: (t: SpotifyTrack) => void;
+  onRefresh: () => void;
 }) {
-  const [vol, setVol] = useState(80);
-  const track = sdkState?.track_window.current_track ?? null;
-  const isPlaying = sdkState ? !sdkState.paused : false;
-  const position = sdkState?.position ?? 0;
-  const duration = sdkState?.duration ?? 0;
-  const progress = duration > 0 ? (position / duration) * 100 : 0;
+  const qc = useQueryClient();
 
-  function cmd(fn: () => Promise<void>) {
-    fn().catch(() => null);
+  const play = useMutation({
+    mutationFn: () => apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({}) }),
+    onSuccess: () => { setTimeout(onRefresh, 600); },
+  });
+  const pause = useMutation({
+    mutationFn: () => apiJson("/integrations/spotify/player/pause", { method: "PUT" }),
+    onSuccess: () => { setTimeout(onRefresh, 600); },
+  });
+  const next = useMutation({
+    mutationFn: () => apiJson("/integrations/spotify/player/next", { method: "POST" }),
+    onSuccess: () => { setTimeout(onRefresh, 800); },
+  });
+  const prev = useMutation({
+    mutationFn: () => apiJson("/integrations/spotify/player/previous", { method: "POST" }),
+    onSuccess: () => { setTimeout(onRefresh, 800); },
+  });
+
+  const track = ps?.item ?? null;
+  const isPlaying = ps?.is_playing ?? false;
+  const progress = ps?.progress_ms ?? 0;
+  const duration = track?.duration_ms ?? 0;
+  const pct = duration > 0 ? (progress / duration) * 100 : 0;
+  const vol = ps?.device?.volume_percent ?? 50;
+
+  const seek = useMutation({
+    mutationFn: (ms: number) =>
+      apiJson(`/integrations/spotify/player/seek?position_ms=${ms}`, { method: "PUT" }),
+    onSuccess: () => { setTimeout(onRefresh, 400); },
+  });
+
+  const volume = useMutation({
+    mutationFn: (v: number) =>
+      apiJson(`/integrations/spotify/player/volume?volume_percent=${v}`, { method: "PUT" }),
+  });
+
+  if (!track) {
+    return (
+      <div className="es-card flex items-center gap-4 rounded-2xl px-5 py-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[var(--es-text-muted)]">
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+        </div>
+        <div>
+          <p className="font-medium text-[var(--es-text)]">Nothing playing</p>
+          <p className="text-xs text-[var(--es-text-muted)]">Open Spotify on any device and hit play — controls will appear here.</p>
+        </div>
+      </div>
+    );
   }
 
+  const art = imgAt(track.album.images, "lg");
+
   return (
-    <div className="es-card-strong overflow-hidden rounded-2xl">
-      {track ? (
-        <div className="flex gap-0 sm:gap-0">
-          {/* Album art */}
-          <div className="relative hidden shrink-0 sm:block" style={{ width: 160, minHeight: 160 }}>
-            <img
-              src={imgAt(track.album.images, "md")}
-              alt={track.album.name}
-              className="h-full w-full object-cover"
-              style={{ minHeight: 160 }}
-            />
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-col p-4">
-            {/* Track info */}
-            <div className="flex items-start gap-3">
-              <img src={imgAt(track.album.images, "sm")} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover sm:hidden" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-[var(--es-text)]">{track.name}</p>
-                <p className="truncate text-sm text-[var(--es-text-muted)]">
-                  {track.artists.map((a) => a.name).join(", ")} · {track.album.name}
-                </p>
-              </div>
-            </div>
-
-            {/* Progress bar */}
-            <div className="mt-3 flex items-center gap-2 text-[10px] text-[var(--es-text-muted)]">
-              <span className="w-7 text-right tabular-nums">{msToTime(position)}</span>
-              <div
-                className="h-1 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/10"
-                onClick={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const pct = (e.clientX - rect.left) / rect.width;
-                  cmd(() => player.current?.seek(Math.floor(pct * duration)) ?? Promise.resolve());
-                }}
-              >
-                <div className="h-full rounded-full bg-[var(--es-brand-2)] transition-all" style={{ width: `${progress}%` }} />
-              </div>
-              <span className="w-7 tabular-nums">{msToTime(duration)}</span>
-            </div>
-
-            {/* Controls */}
-            <div className="mt-3 flex items-center justify-between">
-              <div className="flex items-center gap-1">
-                <CtrlBtn onClick={() => cmd(() => player.current?.previousTrack() ?? Promise.resolve())} label="Prev">
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
-                </CtrlBtn>
-                <CtrlBtn
-                  onClick={() => cmd(() => player.current?.togglePlay() ?? Promise.resolve())}
-                  label={isPlaying ? "Pause" : "Play"}
-                  primary
-                >
-                  {isPlaying ? (
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M8 5v14l11-7z"/></svg>
-                  )}
-                </CtrlBtn>
-                <CtrlBtn onClick={() => cmd(() => player.current?.nextTrack() ?? Promise.resolve())} label="Next">
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4"><path d="M6 18l8.5-6L6 6v12zm2.5-6 5.5 3.9V8.1L8.5 12zM16 6h2v12h-2z"/></svg>
-                </CtrlBtn>
-              </div>
-
-              {/* Volume */}
-              <div className="flex items-center gap-2">
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 shrink-0 text-[var(--es-text-muted)]"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
-                <input
-                  type="range" min={0} max={100} value={vol}
-                  onChange={(e) => {
-                    const v = Number(e.target.value);
-                    setVol(v);
-                    cmd(() => player.current?.setVolume(v / 100) ?? Promise.resolve());
-                  }}
-                  className="w-20 accent-[var(--es-brand-2)]"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="p-6 text-center">
-          {sdkReady ? (
-            <>
-              <p className="font-medium text-[var(--es-text)]">EchoSoul player ready</p>
-              <p className="mt-1 text-sm text-[var(--es-text-muted)]">Click play on any track below to start listening here.</p>
-            </>
-          ) : (
-            <>
-              <p className="font-medium text-[var(--es-text)]">Connecting player...</p>
-              <p className="mt-1 text-sm text-[var(--es-text-muted)]">
-                Spotify Premium is required for in-browser playback.{" "}
-                <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" className="underline">
-                  Open Spotify app
-                </a>{" "}
-                to use controls without Premium.
-              </p>
-            </>
-          )}
-        </div>
+    <div
+      className="relative overflow-hidden rounded-2xl"
+      style={{
+        background: "linear-gradient(135deg, rgba(var(--es-brand-rgb,88,28,220),0.18) 0%, rgba(255,255,255,0.04) 100%)",
+        border: "1px solid rgba(255,255,255,0.10)",
+      }}
+    >
+      {/* blurred album art bg */}
+      {art && (
+        <img
+          src={art}
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.07] blur-2xl"
+        />
       )}
+
+      <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-5">
+        {/* Art */}
+        <div className="shrink-0">
+          <img
+            src={art}
+            alt={track.album.name}
+            className="h-24 w-24 rounded-2xl object-cover shadow-xl sm:h-28 sm:w-28"
+          />
+        </div>
+
+        {/* Info + controls */}
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-base font-semibold text-[var(--es-text)]">{track.name}</p>
+              <p className="truncate text-sm text-[var(--es-text-soft)]">
+                {track.artists.map((a) => a.name).join(", ")}
+              </p>
+              <p className="truncate text-xs text-[var(--es-text-muted)]">{track.album.name}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onAddToMemory(track)}
+              className="shrink-0 rounded-xl border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-[10px] font-semibold text-[var(--es-text-muted)] hover:border-[var(--es-border-accent)] hover:text-[var(--es-text)]"
+            >
+              + Memory
+            </button>
+          </div>
+
+          {/* Progress */}
+          <div className="flex items-center gap-2 text-[10px] text-[var(--es-text-muted)]">
+            <span className="w-7 text-right tabular-nums">{msToTime(progress)}</span>
+            <div
+              className="h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/10"
+              onClick={(e) => {
+                if (!duration) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ms = Math.floor(((e.clientX - rect.left) / rect.width) * duration);
+                seek.mutate(ms);
+              }}
+            >
+              <div
+                className="h-full rounded-full bg-[var(--es-brand-2)] transition-all duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <span className="w-7 tabular-nums">{msToTime(duration)}</span>
+          </div>
+
+          {/* Controls row */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              <CtrlBtn onClick={() => prev.mutate()} label="Previous" disabled={prev.isPending}>
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+              </CtrlBtn>
+              <CtrlBtn
+                primary
+                label={isPlaying ? "Pause" : "Play"}
+                disabled={play.isPending || pause.isPending}
+                onClick={() => isPlaying ? pause.mutate() : play.mutate()}
+              >
+                {isPlaying ? (
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M8 5v14l11-7z"/></svg>
+                )}
+              </CtrlBtn>
+              <CtrlBtn onClick={() => next.mutate()} label="Next" disabled={next.isPending}>
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4"><path d="M6 18l8.5-6L6 6v12zm2.5-6 5.5 3.9V8.1L8.5 12zM16 6h2v12h-2z"/></svg>
+              </CtrlBtn>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 shrink-0 text-[var(--es-text-muted)]">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+              </svg>
+              <input
+                type="range" min={0} max={100} defaultValue={vol}
+                onChange={(e) => volume.mutate(Number(e.target.value))}
+                className="w-20 accent-[var(--es-brand-2)]"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
-function CtrlBtn({ onClick, label, primary, children }: { onClick: () => void; label: string; primary?: boolean; children: React.ReactNode }) {
+function CtrlBtn({
+  onClick, label, primary, disabled, children,
+}: {
+  onClick: () => void; label: string; primary?: boolean; disabled?: boolean; children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`rounded-full p-2 transition ${
+      disabled={disabled}
+      className={`rounded-full p-2 transition disabled:opacity-40 ${
         primary
           ? "bg-white/15 text-[var(--es-text)] hover:bg-white/25"
           : "text-[var(--es-text-soft)] hover:bg-white/10 hover:text-[var(--es-text)]"
@@ -395,15 +352,18 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
   const [debouncedQ, setDebouncedQ] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => {
+  function handleChange(v: string) {
+    setQ(v);
     clearTimeout(timer.current);
-    if (q.trim().length >= 2) timer.current = setTimeout(() => setDebouncedQ(q.trim()), 400);
+    if (v.trim().length >= 2) timer.current = setTimeout(() => setDebouncedQ(v.trim()), 400);
     else setDebouncedQ("");
-  }, [q]);
+  }
 
   const results = useQuery({
     queryKey: ["spotify-search", debouncedQ],
-    queryFn: () => apiJson<SearchResults>(`/integrations/spotify/search?q=${encodeURIComponent(debouncedQ)}&type=track,album,artist&limit=10`),
+    queryFn: () => apiJson<SearchResults>(
+      `/integrations/spotify/search?q=${encodeURIComponent(debouncedQ)}&type=track,album,artist&limit=10`
+    ),
     enabled: debouncedQ.length >= 2,
     staleTime: 30_000,
   });
@@ -414,7 +374,7 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
         type="search"
         placeholder="Search songs, albums, artists..."
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => handleChange(e.target.value)}
         className="w-full rounded-2xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-3 text-sm text-[var(--es-text)] placeholder:text-[var(--es-text-muted)] outline-none focus:border-[var(--es-border-accent)]"
         autoFocus
       />
@@ -497,10 +457,14 @@ function LibraryPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => v
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 pt-2">
           <button type="button" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - limit))}
-            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">Prev</button>
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+            Prev
+          </button>
           <span className="text-xs text-[var(--es-text-muted)]">{page} / {totalPages}</span>
           <button type="button" disabled={!saved.data?.next} onClick={() => setOffset((o) => o + limit)}
-            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">Next</button>
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+            Next
+          </button>
         </div>
       )}
     </div>
@@ -520,7 +484,12 @@ function RecentPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => vo
     <div className="space-y-0.5">
       {recent.isLoading && <div className="es-card h-32 animate-pulse rounded-2xl" />}
       {(recent.data?.items ?? []).map(({ track, played_at }, i) => (
-        <TrackRow key={`${track.id}-${i}`} track={track} sub={new Date(played_at).toLocaleString()} onAddToMemory={onAddToMemory} />
+        <TrackRow
+          key={`${track.id}-${i}`}
+          track={track}
+          sub={new Date(played_at).toLocaleString()}
+          onAddToMemory={onAddToMemory}
+        />
       ))}
     </div>
   );
@@ -537,7 +506,8 @@ function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBa
   });
 
   const play = useMutation({
-    mutationFn: (contextUri: string) => apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({ contextUri }) }),
+    mutationFn: (contextUri: string) =>
+      apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({ contextUri }) }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["spotify-player"] }),
   });
 
@@ -577,17 +547,23 @@ function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBa
 
 // ── Track Row ──────────────────────────────────────────────────────────────────
 
-function TrackRow({ track, index, sub, onAddToMemory }: { track: SpotifyTrack; index?: number; sub?: string; onAddToMemory: (t: SpotifyTrack) => void }) {
+function TrackRow({
+  track, index, sub, onAddToMemory,
+}: {
+  track: SpotifyTrack; index?: number; sub?: string; onAddToMemory: (t: SpotifyTrack) => void;
+}) {
   const qc = useQueryClient();
 
   const play = useMutation({
-    mutationFn: () => apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({ uris: [track.uri] }) }),
+    mutationFn: () =>
+      apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({ uris: [track.uri] }) }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["spotify-player"] }),
   });
 
   const saved = useQuery({
     queryKey: ["spotify-saved-check", track.id],
-    queryFn: () => apiJson<boolean[]>(`/integrations/spotify/tracks/saved/check?ids=${track.id}`).then((r) => r[0]),
+    queryFn: () =>
+      apiJson<boolean[]>(`/integrations/spotify/tracks/saved/check?ids=${track.id}`).then((r) => r[0]),
     staleTime: 60_000,
   });
 
@@ -632,9 +608,13 @@ function TrackRow({ track, index, sub, onAddToMemory }: { track: SpotifyTrack; i
 
       <span className="shrink-0 text-xs text-[var(--es-text-muted)]">{msToTime(track.duration_ms)}</span>
 
-      <button type="button" disabled={toggleSave.isPending} onClick={() => toggleSave.mutate()}
-        title={saved.data ? "Remove from library" : "Save"}
-        className={`shrink-0 transition ${saved.data ? "text-emerald-400" : "text-[var(--es-text-muted)] opacity-0 group-hover:opacity-100"}`}>
+      <button
+        type="button"
+        disabled={toggleSave.isPending}
+        onClick={() => toggleSave.mutate()}
+        title={saved.data ? "Remove from library" : "Save to library"}
+        className={`shrink-0 transition ${saved.data ? "text-emerald-400" : "text-[var(--es-text-muted)] opacity-0 group-hover:opacity-100"}`}
+      >
         <svg viewBox="0 0 24 24" fill={saved.data ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} className="h-4 w-4">
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
         </svg>
@@ -656,7 +636,9 @@ function AlbumCard({ album, onClick }: { album: SpotifyAlbum; onClick: () => voi
       className="group rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-3 text-left transition hover:border-[var(--es-border-accent)] hover:bg-white/5">
       <img src={imgAt(album.images, "md")} alt={album.name} className="mb-2 w-full rounded-xl object-cover" style={{ aspectRatio: "1/1" }} />
       <p className="truncate text-xs font-semibold text-[var(--es-text)]">{album.name}</p>
-      <p className="truncate text-[10px] text-[var(--es-text-muted)]">{album.artists.map((a) => a.name).join(", ")} · {album.release_date?.slice(0, 4)}</p>
+      <p className="truncate text-[10px] text-[var(--es-text-muted)]">
+        {album.artists.map((a) => a.name).join(", ")} · {album.release_date?.slice(0, 4)}
+      </p>
     </button>
   );
 }
@@ -675,18 +657,19 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
   });
 
   const save = useMutation({
-    mutationFn: () => apiJson("/integrations/spotify/memory", {
-      method: "POST",
-      body: JSON.stringify({
-        trackId: track.id,
-        trackName: track.name,
-        artistName: track.artists.map((a) => a.name).join(", "),
-        albumName: track.album.name,
-        albumArtUrl: track.album.images[0]?.url,
-        personaId: personaId || null,
-        userNote: note.trim() || null,
+    mutationFn: () =>
+      apiJson("/integrations/spotify/memory", {
+        method: "POST",
+        body: JSON.stringify({
+          trackId: track.id,
+          trackName: track.name,
+          artistName: track.artists.map((a) => a.name).join(", "),
+          albumName: track.album.name,
+          albumArtUrl: track.album.images[0]?.url,
+          personaId: personaId || null,
+          userNote: note.trim() || null,
+        }),
       }),
-    }),
     onSuccess: () => setDone(true),
   });
 
@@ -697,9 +680,15 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
           <div className="py-6 text-center">
             <p className="text-xl font-semibold text-[var(--es-text)]">Saved to memories</p>
             <p className="mt-1 text-sm text-[var(--es-text-muted)]">
-              {track.name} is now part of {personaId ? (personas.data?.find((p) => p.id === personaId)?.name ?? "this persona") + "'s" : "your"} memories.
+              {track.name} is now part of{" "}
+              {personaId
+                ? (personas.data?.find((p) => p.id === personaId)?.name ?? "this persona") + "'s"
+                : "your"}{" "}
+              memories.
             </p>
-            <button type="button" onClick={onClose} className="es-btn-brand mt-4 rounded-full px-5 py-2 text-sm font-semibold text-white">Done</button>
+            <button type="button" onClick={onClose} className="es-btn-brand mt-4 rounded-full px-5 py-2 text-sm font-semibold text-white">
+              Done
+            </button>
           </div>
         ) : (
           <>
@@ -716,17 +705,24 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
             <div className="mt-4 space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--es-text-soft)]">Link to persona (optional)</label>
-                <select value={personaId} onChange={(e) => setPersonaId(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text-soft)]">
+                <select
+                  value={personaId}
+                  onChange={(e) => setPersonaId(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text-soft)]"
+                >
                   <option value="">General memory</option>
                   {(personas.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[var(--es-text-soft)]">Note (optional)</label>
-                <textarea rows={2} placeholder="e.g. She loved this song, played it every evening..."
-                  value={note} onChange={(e) => setNote(e.target.value)}
-                  className="w-full resize-none rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text)] placeholder:text-[var(--es-text-muted)] outline-none focus:border-[var(--es-border-accent)]" />
+                <textarea
+                  rows={2}
+                  placeholder="e.g. She loved this song, played it every evening..."
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="w-full resize-none rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text)] placeholder:text-[var(--es-text-muted)] outline-none focus:border-[var(--es-border-accent)]"
+                />
               </div>
             </div>
             <div className="mt-5 flex gap-2">
