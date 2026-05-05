@@ -88,6 +88,23 @@ export default function SpotifyPage() {
   return <SpotifyApp status={status.data} />;
 }
 
+// ── Scope error helper ─────────────────────────────────────────────────────────
+
+function ScopeError() {
+  return (
+    <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+      <p className="font-medium">Permission missing</p>
+      <p className="mt-0.5 text-xs text-amber-200/80">
+        Your Spotify connection was authorised before new permissions were added.{" "}
+        <Link href="/settings" className="underline hover:text-white">
+          Go to Settings → disconnect and reconnect Spotify
+        </Link>{" "}
+        to grant access.
+      </p>
+    </div>
+  );
+}
+
 // ── App shell ──────────────────────────────────────────────────────────────────
 
 function SpotifyApp({ status }: { status: SpotifyIntegrationStatus }) {
@@ -449,6 +466,7 @@ function LibraryPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => v
 
   return (
     <div className="space-y-3">
+      {saved.isError && <ScopeError />}
       <p className="text-xs text-[var(--es-text-muted)]">{saved.data ? `${saved.data.total} saved tracks` : null}</p>
       {saved.isLoading && <div className="es-card h-32 animate-pulse rounded-2xl" />}
       <ul className="space-y-0.5">
@@ -484,6 +502,7 @@ function RecentPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => vo
 
   return (
     <div className="space-y-0.5">
+      {recent.isError && <ScopeError />}
       {recent.isLoading && <div className="es-card h-32 animate-pulse rounded-2xl" />}
       {(recent.data?.items ?? []).map(({ track, played_at }, i) => (
         <TrackRow
