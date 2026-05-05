@@ -198,7 +198,7 @@ function NowPlayingBar({ state }: { state: PlayerState }) {
 function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) => void; onAddToMemory: (t: SpotifyTrack) => void }) {
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     clearTimeout(timer.current);
