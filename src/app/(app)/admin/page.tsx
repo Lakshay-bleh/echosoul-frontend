@@ -1,29 +1,28 @@
 "use client";
 
-/**
- * Admin console — visible only to users with role=ADMIN (auto-applied to
- * jlakshay05@gmail.com on sign-in). Backend also enforces this server-side
- * (AdminGuard), so direct API calls from a non-admin will 403.
- *
- * Tabs: Bugs · Feedback · Signals (behavior summary)
- */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { apiJson } from "@/lib/api";
 import type {
+  AdminStats,
+  AdminUser,
   BehaviorSummary,
   BugReport,
   PaginatedAdminFeedback,
+  PaginatedAdminUsers,
   PaginatedBugs,
   WhoAmI,
 } from "@/types/api";
 
-type Tab = "bugs" | "feedback" | "signals";
+const OWNER_EMAIL = "jlakshay05@gmail.com";
+
+type Panel = "overview" | "users" | "bugs" | "feedback" | "signals";
+
 const STATUS_OPTS: BugReport["status"][] = ["OPEN", "TRIAGED", "IN_PROGRESS", "FIXED", "WONT_FIX"];
 
-function statusColor(s: BugReport["status"]): string {
+function statusColor(s: BugReport["status"]) {
   switch (s) {
     case "OPEN": return "bg-rose-500/15 text-rose-200 border-rose-400/30";
     case "TRIAGED": return "bg-amber-500/15 text-amber-100 border-amber-400/30";
@@ -41,82 +40,383 @@ export default function AdminPage() {
     staleTime: 30_000,
   });
 
-  // Client-side gate (server also enforces). Bounce non-admins to /dashboard.
   useEffect(() => {
-    if (me.data && me.data.role !== "ADMIN") {
-      router.replace("/dashboard");
-    }
+    if (me.data && me.data.role !== "ADMIN") router.replace("/dashboard");
   }, [me.data, router]);
 
-  const [tab, setTab] = useState<Tab>("bugs");
-  const [statusFilter, setStatusFilter] = useState<"" | BugReport["status"]>("");
+  const [panel, setPanel] = useState<Panel>("overview");
 
   if (me.isLoading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-3 py-12">
-        <div className="es-card h-12 animate-pulse rounded-2xl" />
-        <div className="es-card h-32 animate-pulse rounded-2xl" />
+      <div className="mx-auto max-w-6xl space-y-3 py-12">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="es-card h-16 animate-pulse rounded-2xl" />
+        ))}
       </div>
     );
   }
   if (!me.data || me.data.role !== "ADMIN") {
     return (
-      <div className="es-card mx-auto max-w-2xl rounded-2xl p-6 text-sm text-[var(--es-text-soft)]">
+      <div className="es-card mx-auto max-w-2xl rounded-2xl p-8 text-center text-sm text-[var(--es-text-soft)]">
         This area is only visible to admins.
       </div>
     );
   }
 
+  const isOwner = me.data.email?.toLowerCase() === OWNER_EMAIL;
+
+  const NAV: { key: Panel; label: string; icon: string }[] = [
+    { key: "overview", label: "Overview", icon: "⬡" },
+    { key: "users", label: "Users", icon: "👥" },
+    { key: "bugs", label: "Bugs", icon: "🐛" },
+    { key: "feedback", label: "Feedback", icon: "💬" },
+    { key: "signals", label: "Signals", icon: "📡" },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-12">
-      <header>
-        <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">← Home</Link>
-        <p className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">ADMIN</p>
-        <h1 className="es-text-gradient text-2xl font-semibold tracking-tight sm:text-3xl">Operations console</h1>
-        <p className="mt-1 text-sm text-[var(--es-text-soft)]">
-          Logged in as {me.data.email ?? me.data.displayName ?? me.data.id}.
-        </p>
-      </header>
+    <div className="mx-auto max-w-7xl pb-16">
+      {/* Top bar */}
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+            ← Home
+          </Link>
+          <div className="mt-2 flex items-center gap-2">
+            <p className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">ADMIN CONSOLE</p>
+            {isOwner && (
+              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                OWNER
+              </span>
+            )}
+          </div>
+          <h1 className="es-text-gradient text-2xl font-semibold tracking-tight sm:text-3xl">
+            Operations
+          </h1>
+        </div>
+        <div className="text-right text-xs text-[var(--es-text-muted)]">
+          <div className="font-semibold text-[var(--es-text-soft)]">{me.data.email ?? me.data.displayName}</div>
+          <div>{me.data.role}</div>
+        </div>
+      </div>
 
-      <nav className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {[
-          { key: "bugs", label: "Bugs" },
-          { key: "feedback", label: "Feedback" },
-          { key: "signals", label: "Signals" },
-        ].map((t) => (
-          <button key={t.key} type="button" onClick={() => setTab(t.key as Tab)}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              tab === t.key
-                ? "es-btn-brand text-white"
-                : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
-            }`}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <div className="flex gap-5">
+        {/* Sidebar */}
+        <aside className="hidden shrink-0 sm:block" style={{ width: 180 }}>
+          <nav className="space-y-0.5 rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-2">
+            {NAV.map((n) => (
+              <button
+                key={n.key}
+                type="button"
+                onClick={() => setPanel(n.key)}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                  panel === n.key
+                    ? "bg-white/10 text-[var(--es-text)]"
+                    : "text-[var(--es-text-soft)] hover:bg-white/5 hover:text-[var(--es-text)]"
+                }`}
+              >
+                <span className="text-base">{n.icon}</span>
+                {n.label}
+              </button>
+            ))}
+          </nav>
+        </aside>
 
-      {tab === "bugs" ? <BugsPanel statusFilter={statusFilter} setStatusFilter={setStatusFilter} /> : null}
-      {tab === "feedback" ? <FeedbackPanel /> : null}
-      {tab === "signals" ? <SignalsPanel /> : null}
+        {/* Mobile tab strip */}
+        <div className="flex gap-1.5 overflow-x-auto pb-1 sm:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {NAV.map((n) => (
+            <button
+              key={n.key}
+              type="button"
+              onClick={() => setPanel(n.key)}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                panel === n.key
+                  ? "es-btn-brand text-white"
+                  : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)]"
+              }`}
+            >
+              {n.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Content */}
+        <main className="min-w-0 flex-1">
+          {panel === "overview" && <OverviewPanel />}
+          {panel === "users" && <UsersPanel isOwner={isOwner} myId={me.data.id} />}
+          {panel === "bugs" && <BugsPanel />}
+          {panel === "feedback" && <FeedbackPanel />}
+          {panel === "signals" && <SignalsPanel />}
+        </main>
+      </div>
     </div>
   );
 }
 
-function BugsPanel({
-  statusFilter,
-  setStatusFilter,
-}: {
-  statusFilter: "" | BugReport["status"];
-  setStatusFilter: (v: "" | BugReport["status"]) => void;
-}) {
+/* ─────────────────────────── Overview ──────────────────────────── */
+
+function StatCard({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
+  return (
+    <div className="es-card-strong rounded-2xl p-4">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--es-text)]">{value}</p>
+      {sub ? <p className="mt-0.5 text-xs text-[var(--es-text-muted)]">{sub}</p> : null}
+    </div>
+  );
+}
+
+function OverviewPanel() {
+  const stats = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: () => apiJson<AdminStats>("/admin/stats", { method: "GET" }),
+    staleTime: 30_000,
+  });
+
+  if (stats.isLoading) {
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="es-card h-24 animate-pulse rounded-2xl" />
+        ))}
+      </div>
+    );
+  }
+
+  const d = stats.data;
+
+  return (
+    <div className="space-y-6">
+      <section>
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Users</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <StatCard label="Total users" value={d?.users.total ?? "—"} />
+          <StatCard label="New today" value={d?.users.today ?? "—"} />
+          <StatCard label="New this week" value={d?.users.week ?? "—"} />
+          <StatCard label="New this month" value={d?.users.month ?? "—"} />
+          <StatCard label="Admins" value={d?.users.admins ?? "—"} />
+          <StatCard label="Active (7d)" value={d?.activeUsersWeek ?? "—"} sub="distinct users w/ events" />
+        </div>
+      </section>
+
+      <section>
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Content</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <StatCard label="Personas" value={d?.personas.total ?? "—"} />
+          <StatCard label="Conversations" value={d?.conversations.total ?? "—"} />
+          <StatCard label="Messages" value={d?.messages.total ?? "—"} />
+          <StatCard label="Memories" value={d?.memories.total ?? "—"} />
+          <StatCard label="Journal entries" value={d?.journals.total ?? "—"} />
+          <StatCard label="Open bugs" value={d?.bugs.open ?? "—"} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ─────────────────────────── Users ──────────────────────────────── */
+
+function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
   const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"" | "USER" | "ADMIN">("");
+  const [page, setPage] = useState(1);
+  const limit = 25;
+
+  const params = useMemo(() => {
+    const sp = new URLSearchParams();
+    if (search.trim()) sp.set("search", search.trim());
+    if (roleFilter) sp.set("role", roleFilter);
+    sp.set("page", String(page));
+    sp.set("limit", String(limit));
+    return sp.toString();
+  }, [search, roleFilter, page]);
+
+  const users = useQuery({
+    queryKey: ["admin-users", params],
+    queryFn: () => apiJson<PaginatedAdminUsers>(`/admin/users?${params}`, { method: "GET" }),
+    staleTime: 10_000,
+  });
+
+  const roleUpdate = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: AdminUser["role"] }) =>
+      apiJson<AdminUser>(`/admin/users/${id}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role }),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-users"] }),
+  });
+
+  const totalPages = users.data ? Math.ceil(users.data.total / limit) : 1;
+
+  return (
+    <div className="space-y-4">
+      {/* Filters */}
+      <div className="flex flex-wrap gap-2">
+        <input
+          type="search"
+          placeholder="Search email, name, username…"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          className="flex-1 rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text)] placeholder:text-[var(--es-text-muted)] outline-none focus:border-[var(--es-border-accent)]"
+          style={{ minWidth: 200 }}
+        />
+        <select
+          value={roleFilter}
+          onChange={(e) => { setRoleFilter(e.target.value as "" | "USER" | "ADMIN"); setPage(1); }}
+          className="rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text-soft)]"
+        >
+          <option value="">All roles</option>
+          <option value="USER">USER</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+        <span className="self-center text-xs text-[var(--es-text-muted)]">
+          {users.data ? `${users.data.total} users` : null}
+        </span>
+      </div>
+
+      {/* Table */}
+      {users.isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="es-card h-14 animate-pulse rounded-xl" />
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-[var(--es-border)]">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-[var(--es-border)] bg-white/[0.03]">
+                <th className="px-4 py-3 text-left font-semibold text-[var(--es-text-muted)]">User</th>
+                <th className="px-4 py-3 text-left font-semibold text-[var(--es-text-muted)]">Joined</th>
+                <th className="hidden px-4 py-3 text-center font-semibold text-[var(--es-text-muted)] sm:table-cell">Personas</th>
+                <th className="hidden px-4 py-3 text-center font-semibold text-[var(--es-text-muted)] sm:table-cell">Convos</th>
+                <th className="hidden px-4 py-3 text-center font-semibold text-[var(--es-text-muted)] md:table-cell">Memories</th>
+                <th className="px-4 py-3 text-left font-semibold text-[var(--es-text-muted)]">Role</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--es-border)]">
+              {(users.data?.items ?? []).map((u) => {
+                const isUserOwner = u.email?.toLowerCase() === OWNER_EMAIL;
+                const canChangeRole = isOwner && !isUserOwner && u.id !== myId;
+                return (
+                  <tr key={u.id} className="transition hover:bg-white/[0.02]">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5 font-medium text-[var(--es-text)]">
+                            {u.displayName ?? u.username ?? "—"}
+                            {isUserOwner && (
+                              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-200">
+                                OWNER
+                              </span>
+                            )}
+                            {!u.isEmailVerified && (
+                              <span className="rounded-full border border-slate-400/30 bg-slate-500/10 px-1.5 py-0.5 text-[9px] text-slate-400">
+                                unverified
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 text-[var(--es-text-muted)]">{u.email ?? "no email"}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-[var(--es-text-muted)]">
+                      {new Date(u.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="hidden px-4 py-3 text-center tabular-nums text-[var(--es-text-soft)] sm:table-cell">
+                      {u._count.personas}
+                    </td>
+                    <td className="hidden px-4 py-3 text-center tabular-nums text-[var(--es-text-soft)] sm:table-cell">
+                      {u._count.conversations}
+                    </td>
+                    <td className="hidden px-4 py-3 text-center tabular-nums text-[var(--es-text-soft)] md:table-cell">
+                      {u._count.memories}
+                    </td>
+                    <td className="px-4 py-3">
+                      {canChangeRole ? (
+                        <select
+                          value={u.role}
+                          disabled={roleUpdate.isPending}
+                          onChange={(e) =>
+                            roleUpdate.mutate({ id: u.id, role: e.target.value as AdminUser["role"] })
+                          }
+                          className="rounded-lg border border-[var(--es-border)] bg-[var(--es-bg-2)] px-2 py-1 text-xs text-[var(--es-text-soft)]"
+                        >
+                          <option value="USER">USER</option>
+                          <option value="ADMIN">ADMIN</option>
+                        </select>
+                      ) : (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            u.role === "ADMIN"
+                              ? "bg-violet-500/15 text-violet-200 border border-violet-400/30"
+                              : "bg-white/5 text-[var(--es-text-muted)] border border-[var(--es-border)]"
+                          }`}
+                        >
+                          {u.role}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {users.data?.items.length === 0 && (
+            <div className="p-8 text-center text-sm text-[var(--es-text-muted)]">No users found.</div>
+          )}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40"
+          >
+            ← Prev
+          </button>
+          <span className="text-xs text-[var(--es-text-muted)]">
+            {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40"
+          >
+            Next →
+          </button>
+        </div>
+      )}
+
+      {!isOwner && (
+        <p className="text-center text-xs text-[var(--es-text-muted)]">
+          Only the owner can change user roles.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ─────────────────────────── Bugs ──────────────────────────────── */
+
+function BugsPanel() {
+  const qc = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState<"" | BugReport["status"]>("");
+  const [page, setPage] = useState(1);
+  const limit = 30;
+
   const params = useMemo(() => {
     const sp = new URLSearchParams();
     if (statusFilter) sp.set("status", statusFilter);
-    sp.set("page", "1");
-    sp.set("limit", "100");
+    sp.set("page", String(page));
+    sp.set("limit", String(limit));
     return sp.toString();
-  }, [statusFilter]);
+  }, [statusFilter, page]);
 
   const list = useQuery({
     queryKey: ["admin-bugs", params],
@@ -132,28 +432,42 @@ function BugsPanel({
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-bugs"] }),
   });
 
+  const totalPages = list.data ? Math.ceil(list.data.total / limit) : 1;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as "" | BugReport["status"])}
-          className="rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-1.5 text-xs text-[var(--es-text-soft)]"
-        >
-          <option value="">All statuses</option>
-          {STATUS_OPTS.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        <div className="flex gap-1.5 flex-wrap">
+          {(["", ...STATUS_OPTS] as const).map((s) => (
+            <button
+              key={s || "all"}
+              type="button"
+              onClick={() => { setStatusFilter(s as "" | BugReport["status"]); setPage(1); }}
+              className={`rounded-full px-3 py-1 text-[10px] font-semibold transition ${
+                statusFilter === s
+                  ? "es-btn-brand text-white"
+                  : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
+              }`}
+            >
+              {s || "ALL"}
+            </button>
+          ))}
+        </div>
         <span className="text-xs text-[var(--es-text-muted)]">
           {list.data ? `${list.data.total} total` : null}
         </span>
       </div>
 
       {list.isLoading ? (
-        <div className="es-card h-24 animate-pulse rounded-2xl" />
+        <div className="space-y-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="es-card h-20 animate-pulse rounded-xl" />
+          ))}
+        </div>
       ) : null}
 
-      {list.data && list.data.items.length === 0 ? (
-        <div className="es-card rounded-2xl p-6 text-center text-sm text-[var(--es-text-muted)]">
+      {list.data?.items.length === 0 ? (
+        <div className="es-card rounded-2xl p-8 text-center text-sm text-[var(--es-text-muted)]">
           No bug reports {statusFilter ? `with status ${statusFilter}` : "yet"}.
         </div>
       ) : null}
@@ -161,39 +475,46 @@ function BugsPanel({
       <ul className="space-y-2">
         {(list.data?.items ?? []).map((b) => (
           <li key={b.id} className="es-card-strong rounded-2xl p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[11px]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                   <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${statusColor(b.status)}`}>
                     {b.status}
                   </span>
-                  <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] text-[var(--es-text-muted)]">
+                  <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[var(--es-text-muted)]">
                     {b.severity}
                   </span>
                   {b.page ? (
-                    <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] text-[var(--es-text-muted)]">
+                    <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[var(--es-text-muted)]">
                       {b.page}
                     </span>
                   ) : null}
-                  <span className="text-[10px] text-[var(--es-text-muted)]">
+                  <span className="text-[var(--es-text-muted)]">
                     {new Date(b.createdAt).toLocaleString()}
                   </span>
                 </div>
-                <h3 className="mt-1 truncate text-sm font-semibold text-[var(--es-text)]">
+                <h3 className="mt-1.5 text-sm font-semibold text-[var(--es-text)]">
                   {b.title || b.body.split("\n")[0].slice(0, 120)}
                 </h3>
                 <p className="mt-0.5 text-[11px] text-[var(--es-text-muted)]">
                   {b.user?.email ?? b.user?.displayName ?? b.userId}
                 </p>
-                {b.body ? (
-                  <pre className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-[var(--es-text-soft)]">{b.body}</pre>
+                {b.body && b.title ? (
+                  <pre className="mt-2 max-h-24 overflow-hidden whitespace-pre-wrap text-xs leading-relaxed text-[var(--es-text-soft)]">
+                    {b.body}
+                  </pre>
+                ) : null}
+                {b.resolvedAt ? (
+                  <p className="mt-1 text-[10px] text-[var(--es-text-muted)]">
+                    Resolved {new Date(b.resolvedAt).toLocaleString()} by {b.resolvedBy?.slice(0, 8)}…
+                  </p>
                 ) : null}
               </div>
               <select
                 value={b.status}
                 disabled={update.isPending}
                 onChange={(e) => update.mutate({ id: b.id, status: e.target.value as BugReport["status"] })}
-                className="rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-1.5 text-xs text-[var(--es-text-soft)]"
+                className="rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-1.5 text-xs text-[var(--es-text-soft)]"
               >
                 {STATUS_OPTS.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -201,53 +522,117 @@ function BugsPanel({
           </li>
         ))}
       </ul>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+            ← Prev
+          </button>
+          <span className="text-xs text-[var(--es-text-muted)]">{page} / {totalPages}</span>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+            Next →
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
+/* ─────────────────────────── Feedback ──────────────────────────── */
+
 function FeedbackPanel() {
+  const [page, setPage] = useState(1);
+  const limit = 30;
+
   const list = useQuery({
-    queryKey: ["admin-feedback"],
-    queryFn: () => apiJson<PaginatedAdminFeedback>("/admin/feedback?page=1&limit=200", { method: "GET" }),
+    queryKey: ["admin-feedback", page],
+    queryFn: () =>
+      apiJson<PaginatedAdminFeedback>(`/admin/feedback?page=${page}&limit=${limit}`, { method: "GET" }),
   });
+
+  const totalPages = list.data ? Math.ceil(list.data.total / limit) : 1;
+
+  const ratingColor = (r: string) => {
+    switch (r) {
+      case "PERFECT": return "border-emerald-400/30 bg-emerald-500/15 text-emerald-100";
+      case "UP": return "border-emerald-400/30 bg-emerald-500/10 text-emerald-200";
+      case "DOWN": return "border-rose-400/30 bg-rose-500/15 text-rose-200";
+      default: return "border-amber-400/30 bg-amber-500/15 text-amber-100";
+    }
+  };
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-[var(--es-text-muted)]">
+          {list.data ? `${list.data.total} responses` : null}
+        </p>
+      </div>
+
       {list.isLoading ? (
-        <div className="es-card h-24 animate-pulse rounded-2xl" />
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="es-card h-16 animate-pulse rounded-xl" />
+          ))}
+        </div>
       ) : null}
-      {list.data && list.data.items.length === 0 ? (
-        <div className="es-card rounded-2xl p-6 text-center text-sm text-[var(--es-text-muted)]">
+
+      {list.data?.items.length === 0 ? (
+        <div className="es-card rounded-2xl p-8 text-center text-sm text-[var(--es-text-muted)]">
           No feedback yet.
         </div>
       ) : null}
+
       <ul className="space-y-2">
         {(list.data?.items ?? []).map((f) => (
           <li key={f.id} className="es-card rounded-2xl p-4">
-            <div className="flex flex-wrap items-baseline gap-2 text-[11px] text-[var(--es-text-muted)]">
-              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                f.rating === "PERFECT" ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-100" :
-                f.rating === "UP"      ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" :
-                f.rating === "DOWN"    ? "border-rose-400/30 bg-rose-500/15 text-rose-200" :
-                                         "border-amber-400/30 bg-amber-500/15 text-amber-100"
-              }`}>{f.rating}</span>
-              <span>{f.user?.email ?? f.user?.displayName ?? f.userId}</span>
-              <span>· {new Date(f.createdAt).toLocaleString()}</span>
-              {f.tags ? <span className="text-[var(--es-text-soft)]">· {f.tags}</span> : null}
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${ratingColor(f.rating)}`}>
+                {f.rating}
+              </span>
+              <span className="text-[var(--es-text-soft)]">
+                {f.user?.email ?? f.user?.displayName ?? f.userId}
+              </span>
+              <span className="text-[var(--es-text-muted)]">·</span>
+              <span className="text-[var(--es-text-muted)]">{new Date(f.createdAt).toLocaleString()}</span>
+              {f.tags ? (
+                <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[var(--es-text-muted)]">
+                  {f.tags}
+                </span>
+              ) : null}
             </div>
             {f.note ? (
               <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--es-text-soft)]">{f.note}</p>
             ) : null}
             {f.personaId ? (
               <p className="mt-1 text-[10px] text-[var(--es-text-faint)]">
-                persona {f.personaId.slice(0, 8)}…  message {f.messageId ? f.messageId.slice(0, 8) + "…" : "—"}
+                persona {f.personaId.slice(0, 8)}…{f.messageId ? ` · msg ${f.messageId.slice(0, 8)}…` : ""}
               </p>
             ) : null}
           </li>
         ))}
       </ul>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+            ← Prev
+          </button>
+          <span className="text-xs text-[var(--es-text-muted)]">{page} / {totalPages}</span>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+            Next →
+          </button>
+        </div>
+      )}
     </div>
   );
 }
+
+/* ─────────────────────────── Signals ───────────────────────────── */
 
 function SignalsPanel() {
   const [days, setDays] = useState(7);
@@ -256,50 +641,80 @@ function SignalsPanel() {
     queryFn: () => apiJson<BehaviorSummary>(`/admin/behavior-summary?days=${days}`, { method: "GET" }),
   });
   const total = sum.data?.eventTypes.reduce((acc, r) => acc + r.count, 0) ?? 0;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-[var(--es-text-muted)]">Window:</span>
         {[1, 3, 7, 14, 30].map((n) => (
-          <button key={n} type="button" onClick={() => setDays(n)}
-            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+          <button
+            key={n}
+            type="button"
+            onClick={() => setDays(n)}
+            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               days === n
                 ? "es-btn-brand text-white"
-                : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)]"
-            }`}>{n}d</button>
+                : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
+            }`}
+          >
+            {n}d
+          </button>
         ))}
       </div>
-      <div className="es-card-strong rounded-2xl p-4">
-        <div className="flex flex-wrap items-baseline gap-4">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Window</p>
-            <p className="es-text-gradient text-xl font-semibold">{sum.data?.windowDays ?? days}d</p>
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Unique users</p>
-            <p className="text-xl font-semibold tabular-nums text-[var(--es-text)]">{sum.data?.uniqueUsers ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Total events</p>
-            <p className="text-xl font-semibold tabular-nums text-[var(--es-text)]">{total}</p>
-          </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <div className="es-card-strong rounded-2xl p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">Window</p>
+          <p className="es-text-gradient mt-1 text-2xl font-semibold">{sum.data?.windowDays ?? days}d</p>
+        </div>
+        <div className="es-card-strong rounded-2xl p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">Unique users</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--es-text)]">{sum.data?.uniqueUsers ?? "—"}</p>
+        </div>
+        <div className="es-card-strong rounded-2xl p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">Total events</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--es-text)]">{total || "—"}</p>
         </div>
       </div>
-      <div className="es-card rounded-2xl p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Event types</p>
-        <ul className="mt-3 space-y-1.5">
-          {(sum.data?.eventTypes ?? []).map((e) => {
-            const pct = total > 0 ? Math.max(2, Math.round((e.count / total) * 100)) : 0;
-            return (
-              <li key={e.eventType} className="flex items-center gap-3 text-xs text-[var(--es-text-soft)]">
-                <span className="w-44 truncate font-mono">{e.eventType}</span>
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
-                  <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "linear-gradient(90deg, var(--es-brand-2), var(--es-brand-3))" }} />
-                </div>
-                <span className="w-14 text-right tabular-nums text-[var(--es-text)]">{e.count}</span>
-              </li>
-            );
-          })}
-        </ul>
+
+      <div className="es-card rounded-2xl p-5">
+        <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+          Event breakdown
+        </p>
+        {sum.isLoading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-5 animate-pulse rounded bg-white/5" />
+            ))}
+          </div>
+        ) : (
+          <ul className="space-y-2.5">
+            {(sum.data?.eventTypes ?? []).map((e) => {
+              const pct = total > 0 ? Math.max(2, Math.round((e.count / total) * 100)) : 0;
+              return (
+                <li key={e.eventType} className="flex items-center gap-3 text-xs">
+                  <span className="w-52 shrink-0 truncate font-mono text-[var(--es-text-soft)]">
+                    {e.eventType}
+                  </span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/5">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${pct}%`,
+                        background: "linear-gradient(90deg, var(--es-brand-2), var(--es-brand-3))",
+                      }}
+                    />
+                  </div>
+                  <span className="w-12 shrink-0 text-right tabular-nums text-[var(--es-text)]">{e.count}</span>
+                  <span className="w-8 shrink-0 text-right tabular-nums text-[var(--es-text-muted)]">{pct}%</span>
+                </li>
+              );
+            })}
+            {sum.data?.eventTypes.length === 0 && (
+              <li className="text-center text-[var(--es-text-muted)]">No events in this window.</li>
+            )}
+          </ul>
+        )}
       </div>
     </div>
   );

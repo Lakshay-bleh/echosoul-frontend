@@ -426,6 +426,40 @@ export type SettingsOverview = {
 };
 
 // ---------- admin / feedback / behavior ----------
+
+export type AdminStats = {
+  users: { total: number; today: number; week: number; month: number; admins: number };
+  personas: { total: number };
+  conversations: { total: number };
+  messages: { total: number };
+  memories: { total: number };
+  journals: { total: number };
+  bugs: { open: number };
+  activeUsersWeek: number;
+};
+
+export type AdminUser = {
+  id: string;
+  email: string | null;
+  displayName: string | null;
+  username: string | null;
+  role: "USER" | "ADMIN";
+  isEmailVerified: boolean;
+  createdAt: string;
+  _count: {
+    personas: number;
+    conversations: number;
+    memories: number;
+    journalEntries: number;
+  };
+};
+
+export type PaginatedAdminUsers = {
+  items: AdminUser[];
+  page: number;
+  limit: number;
+  total: number;
+};
 export type BugReport = {
   id: string;
   userId: string;
