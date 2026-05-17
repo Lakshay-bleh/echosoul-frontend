@@ -434,7 +434,7 @@ function BehaviorTab({
       <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-5">
         <h2 className="text-sm font-semibold text-[var(--es-text)]">Trait weights</h2>
         <p className="mt-1 text-xs text-[var(--es-text-soft)]">
-          Each slider is 0..100. These shape the persona's tone, length, and recall behavior.
+          Each slider is 0..100. These shape the persona&apos;s tone, length, and recall behavior.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(Object.keys(traits) as (keyof PersonaTraitWeights)[]).map((k) => (
