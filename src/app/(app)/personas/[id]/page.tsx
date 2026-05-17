@@ -158,6 +158,12 @@ export default function PersonaHubPage() {
               >
                 {startChat.isPending ? "Starting…" : "Talk"}
               </button>
+              <Link
+                href={`/personas/${personaId}/training`}
+                className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium"
+              >
+                Train
+              </Link>
               <Link href={`/personas/${personaId}/edit`} className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium">
                 Edit details
               </Link>
