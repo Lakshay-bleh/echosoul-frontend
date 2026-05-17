@@ -89,10 +89,16 @@ export default function PersonasPage() {
               className="w-44 rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-5 py-2.5 text-sm text-[var(--es-text)] outline-none focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20 sm:w-56"
             />
             <Link
+              href="/personas/templates"
+              className="shrink-0 rounded-full border border-violet-500/40 px-5 py-2.5 text-sm font-semibold text-violet-200 hover:bg-violet-950/30"
+            >
+              Pick a template
+            </Link>
+            <Link
               href="/personas/new"
               className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
             >
-              New persona
+              Custom
             </Link>
           </div>
         </div>

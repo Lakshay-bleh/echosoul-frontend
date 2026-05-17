@@ -43,9 +43,111 @@ export type Persona = {
   voiceRegion?: string | null;
   voiceLanguages?: string | null;
   voiceSampleUrl?: string | null;
+  /** Slug of the template used to seed this persona (e.g. "mother", "best-friend"). */
+  templateKey?: string | null;
+  /** Behavior weights — 0..100 each. Drives prompt assembly + sampling. */
+  traitWeights?: PersonaTraitWeights | null;
+  /** Emotional profile — drives how the persona reacts to emotional cues. */
+  emotionalProfile?: PersonaEmotionalProfile | null;
+  /** UI grouping; matches templateKey when seeded from a template. */
+  behaviorPreset?: string | null;
   isArchived: boolean;
   createdAt: string;
   updatedAt: string;
+};
+
+export type PersonaTraitWeights = {
+  warmth: number;
+  humor: number;
+  directness: number;
+  depth: number;
+  playfulness: number;
+  formality: number;
+  emotionalExpressiveness: number;
+  memoryRecallIntensity: number;
+};
+
+export type PersonaEmotionalProfile = {
+  baselineMood: string;
+  empathyDepth: number;
+  reassuranceStyle: string;
+  conflictStyle: string;
+  positivityBias: number;
+  soothingStrength: number;
+};
+
+export type PersonaMemoryKind =
+  | "LONG_TERM_FACT"
+  | "SHORT_TERM_NOTE"
+  | "EVENT"
+  | "PREFERENCE"
+  | "HABIT"
+  | "RELATIONSHIP"
+  | "EMOTION"
+  | "GOAL"
+  | "BOUNDARY";
+
+export type PersonaMemoryEntry = {
+  id: string;
+  personaId: string;
+  userId: string;
+  kind: PersonaMemoryKind;
+  subject: string | null;
+  content: string;
+  importance: number;
+  emotionalValence: number | null;
+  decayRate: number;
+  tags: string[];
+  isPinned: boolean;
+  useCount: number;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PersonaTemplate = {
+  key: string;
+  label: string;
+  defaultName: string;
+  tagline: string;
+  kind: PersonaKind;
+  companionStyle: CompanionStyle | null;
+  relationship: string;
+  category: "family" | "romantic" | "friend" | "support" | "mentor";
+  avatarEmoji: string | null;
+  traits: string[];
+  tone: string;
+  conversationStyle: string;
+  emotionalBehavior: string;
+  defaultGreeting: string;
+  samplePhrases: string;
+  description: string;
+  topicsValues: string;
+  avoidBoundaries: string;
+  traitWeights: PersonaTraitWeights;
+  emotionalProfile: PersonaEmotionalProfile;
+};
+
+export type EmotionalState = {
+  id: string;
+  userId: string;
+  personaId: string;
+  currentMood: string | null;
+  moodScore: number;
+  intensity: number;
+  themes: string[];
+  lastEventNote: string | null;
+  followUpCue: string | null;
+  updatedAt: string;
+  createdAt: string;
+};
+
+export type PersonaPreviewResponse = {
+  reply: string;
+  systemPromptPreview: string;
+  sampling: { temperature: number; max_tokens: number };
 };
 
 export type ConversationWithPersona = {
