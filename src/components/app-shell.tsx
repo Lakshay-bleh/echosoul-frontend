@@ -7,7 +7,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BehaviorBinder } from "@/components/behavior-binder";
-import { BugReportFab } from "@/components/bug-report-fab";
 import { AppearancePatternOverlay } from "@/components/personalization/appearance-pattern-overlay";
 import { ConversationSidebar } from "@/components/ops/conversation-sidebar";
 import { useAuth } from "@/contexts/auth-context";
@@ -165,7 +164,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <BugReportFab />
       <BehaviorBinder />
     </div>
   );

@@ -12,6 +12,17 @@ const CATEGORIES: { key: Category; label: string }[] = [
   { key: "OTHER", label: "Other" },
 ];
 
+/** Map user-facing category to a backend-accepted errorType. */
+function toErrorType(cat: Category): string {
+  switch (cat) {
+    case "UI_BUG":    return "USER_REPORT";
+    case "CHAT_FAIL": return "CHAT_FAIL";
+    case "UPLOAD_FAIL": return "UPLOAD_FAIL";
+    case "CRASH":     return "CRASH";
+    default:          return "USER_REPORT";
+  }
+}
+
 function getDeviceInfo() {
   if (typeof window === "undefined") return {};
   return {
@@ -48,7 +59,7 @@ export function BugReportButton() {
           title: title.trim() || undefined,
           body: body.trim(),
           severity: category === "CRASH" ? "HIGH" : "MEDIUM",
-          errorType: category === "OTHER" ? "USER_REPORT" : category,
+          errorType: toErrorType(category),
           page: typeof window !== "undefined" ? window.location.pathname : undefined,
           userAgent: navigator.userAgent,
           metadata: getDeviceInfo(),
