@@ -20,6 +20,8 @@ import { useMemo, useState } from "react";
 import { apiJson } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
+import { useRbac } from "@/contexts/rbac-context";
+import { Permission } from "@/rbac/permissions";
 import type {
   CommunityComment,
   CommunityLikeResponse,
@@ -187,7 +189,7 @@ function Composer({ onCreated, defaultSpace }: { onCreated: () => void; defaultS
   );
 }
 
-function Comments({ post }: { post: CommunityPost }) {
+function Comments({ post, canModerate }: { post: CommunityPost; canModerate: boolean }) {
   const qc = useQueryClient();
   const key = ["community-comments", post.id] as const;
   const list = useQuery({
@@ -227,7 +229,17 @@ function Comments({ post }: { post: CommunityPost }) {
               <div className="flex items-center gap-2 text-[11px] text-[var(--es-text-muted)]">
                 <span className="font-medium text-[var(--es-text)]">{c.author.displayName}</span>
                 <span>· {relTime(c.createdAt)}</span>
-                {c.isMine ? <button type="button" onClick={() => remove.mutate(c.id)} className="ml-auto text-rose-300 hover:underline">Delete</button> : null}
+                {(c.isMine || canModerate) ? (
+                  <button
+                    type="button"
+                    onClick={() => remove.mutate(c.id)}
+                    disabled={remove.isPending}
+                    className={`ml-auto text-[10px] font-medium disabled:opacity-40 ${canModerate && !c.isMine ? "text-amber-300 hover:underline" : "text-rose-300 hover:underline"}`}
+                    title={canModerate && !c.isMine ? "Remove (mod action)" : "Delete"}
+                  >
+                    {canModerate && !c.isMine ? "Remove" : "Delete"}
+                  </button>
+                ) : null}
               </div>
               <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--es-text-soft)]">{c.body}</p>
             </div>
@@ -238,7 +250,7 @@ function Comments({ post }: { post: CommunityPost }) {
   );
 }
 
-function PostCard({ p, onChanged }: { p: CommunityPost; onChanged: () => void }) {
+function PostCard({ p, onChanged, canModerate }: { p: CommunityPost; onChanged: () => void; canModerate: boolean }) {
   const qc = useQueryClient();
   const [showComments, setShowComments] = useState(false);
   const [optimistic, setOptimistic] = useState<{ liked: boolean; likeCount: number } | null>(null);
@@ -284,8 +296,22 @@ function PostCard({ p, onChanged }: { p: CommunityPost; onChanged: () => void })
           </div>
           {space ? <span className="mt-0.5 inline-block rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--es-text-muted)]">{space}</span> : null}
         </div>
-        {p.isMine ? (
-          <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm("Delete this post? This cannot be undone.")) remove.mutate(); }} className="text-[var(--es-text-muted)] hover:text-rose-300 disabled:opacity-40" title="Delete post" aria-label="Delete post"><Ic d={ICON_TRASH} /></button>
+        {(p.isMine || canModerate) ? (
+          <button
+            type="button"
+            disabled={remove.isPending}
+            onClick={() => {
+              const msg = canModerate && !p.isMine
+                ? "Remove this post as a moderator action?"
+                : "Delete this post? This cannot be undone.";
+              if (window.confirm(msg)) remove.mutate();
+            }}
+            className={`disabled:opacity-40 ${canModerate && !p.isMine ? "text-amber-400/70 hover:text-amber-300" : "text-[var(--es-text-muted)] hover:text-rose-300"}`}
+            title={canModerate && !p.isMine ? "Remove post (mod)" : "Delete post"}
+            aria-label="Delete post"
+          >
+            <Ic d={ICON_TRASH} />
+          </button>
         ) : null}
       </div>
       <div className="px-4 pb-2 sm:px-5">
@@ -317,15 +343,17 @@ function PostCard({ p, onChanged }: { p: CommunityPost; onChanged: () => void })
           <span className="hidden sm:inline">Share</span>
         </button>
       </div>
-      {showComments ? <Comments post={p} /> : null}
+      {showComments ? <Comments post={p} canModerate={canModerate} /> : null}
     </article>
   );
 }
 
 export default function CommunitiesPage() {
   const { user } = useAuth();
+  const { can } = useRbac();
   const uid = user?.uid ?? null;
   const qc = useQueryClient();
+  const canModerate = can(Permission.COMMUNITY_MODERATE);
 
   const [activeSpace, setActiveSpace] = useState<string | null>(null);
   const [scope, setScope] = useState<Scope>("all");
@@ -405,7 +433,7 @@ export default function CommunitiesPage() {
             </div>
           ) : null}
           <div className="space-y-3">
-            {(feed.data?.items ?? []).map((p) => (<PostCard key={p.id} p={p} onChanged={reload} />))}
+            {(feed.data?.items ?? []).map((p) => (<PostCard key={p.id} p={p} onChanged={reload} canModerate={canModerate} />))}
           </div>
         </div>
         <aside className="space-y-3 lg:sticky lg:top-44 lg:self-start">
