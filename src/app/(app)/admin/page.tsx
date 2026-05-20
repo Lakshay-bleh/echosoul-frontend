@@ -255,6 +255,7 @@ function UsersPanel({
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"" | AdminUser["role"]>("");
+  const [showDeleted, setShowDeleted] = useState(false);
   const [page, setPage] = useState(1);
   const limit = 25;
 
@@ -262,10 +263,11 @@ function UsersPanel({
     const sp = new URLSearchParams();
     if (search.trim()) sp.set("search", search.trim());
     if (roleFilter) sp.set("role", roleFilter);
+    if (showDeleted) sp.set("deleted", "true");
     sp.set("page", String(page));
     sp.set("limit", String(limit));
     return sp.toString();
-  }, [search, roleFilter, page]);
+  }, [search, roleFilter, showDeleted, page]);
 
   const users = useQuery({
     queryKey: ["admin-users", params],
@@ -282,9 +284,22 @@ function UsersPanel({
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-users"] }),
   });
 
+  const deleteUser = useMutation({
+    mutationFn: (id: string) =>
+      apiJson<{ id: string }>(`/admin/users/${id}`, { method: "DELETE" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-users"] }),
+  });
+
+  const restoreUser = useMutation({
+    mutationFn: (id: string) =>
+      apiJson<{ id: string }>(`/admin/users/${id}/restore`, { method: "POST" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin-users"] }),
+  });
+
   const totalPages = users.data ? Math.ceil(users.data.total / limit) : 1;
 
   function canChangeRole(u: AdminUser): boolean {
+    if (u.deletedAt) return false;
     if (u.id === myId) return false;
     if (u.email?.toLowerCase() === OWNER_EMAIL) return false;
     // Only superadmin can touch ADMIN/SUPERADMIN accounts.
@@ -292,9 +307,30 @@ function UsersPanel({
     return true;
   }
 
-  function availableRoles(): AdminUser["role"][] {
+  function canDelete(u: AdminUser): boolean {
+    if (u.deletedAt) return false;
+    if (u.id === myId) return false;
+    if (u.email?.toLowerCase() === OWNER_EMAIL) return false;
+    // ADMIN cannot delete ADMIN/SUPERADMIN
+    if ((u.role === "ADMIN" || u.role === "SUPERADMIN") && !canManageAdmins) return false;
+    return true;
+  }
+
+  function availableRoles(u: AdminUser): AdminUser["role"][] {
+    // If the current target is ADMIN/SUPERADMIN and we have canManageAdmins, show all
     if (canManageAdmins) return ALL_ROLES;
+    // ADMIN can only set USER or MODERATOR
     return ALL_ROLES.filter((r) => r !== "ADMIN" && r !== "SUPERADMIN");
+  }
+
+  function handleDelete(u: AdminUser) {
+    if (!window.confirm(`Delete ${u.email ?? u.displayName ?? u.id}?\n\nThis is a soft delete — the account can be restored by a superadmin.`)) return;
+    deleteUser.mutate(u.id);
+  }
+
+  function handleRestore(u: AdminUser) {
+    if (!window.confirm(`Restore ${u.email ?? u.displayName ?? u.id}?`)) return;
+    restoreUser.mutate(u.id);
   }
 
   return (
@@ -316,6 +352,17 @@ function UsersPanel({
           <option value="">All roles</option>
           {ALL_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
+        <button
+          type="button"
+          onClick={() => { setShowDeleted((v) => !v); setPage(1); }}
+          className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+            showDeleted
+              ? "border-rose-400/40 bg-rose-500/15 text-rose-200"
+              : "border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-rose-400/30"
+          }`}
+        >
+          {showDeleted ? "Showing deleted" : "Show deleted"}
+        </button>
         <span className="self-center text-xs text-[var(--es-text-muted)]">
           {users.data ? `${users.data.total} users` : null}
         </span>
@@ -338,14 +385,17 @@ function UsersPanel({
                 <th className="hidden px-4 py-3 text-center font-semibold text-[var(--es-text-muted)] sm:table-cell">Convos</th>
                 <th className="hidden px-4 py-3 text-center font-semibold text-[var(--es-text-muted)] md:table-cell">Memories</th>
                 <th className="px-4 py-3 text-left font-semibold text-[var(--es-text-muted)]">Role</th>
+                <th className="px-4 py-3 text-center font-semibold text-[var(--es-text-muted)]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--es-border)]">
               {(users.data?.items ?? []).map((u) => {
                 const isUserOwner = u.email?.toLowerCase() === OWNER_EMAIL;
                 const editable = canChangeRole(u);
+                const deletable = canDelete(u);
+                const isDeleted = !!u.deletedAt;
                 return (
-                  <tr key={u.id} className="transition hover:bg-white/[0.02]">
+                  <tr key={u.id} className={`transition hover:bg-white/[0.02] ${isDeleted ? "opacity-50" : ""}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div>
@@ -356,7 +406,12 @@ function UsersPanel({
                                 OWNER
                               </span>
                             )}
-                            {!u.isEmailVerified && (
+                            {isDeleted && (
+                              <span className="rounded-full border border-rose-400/30 bg-rose-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300">
+                                DELETED
+                              </span>
+                            )}
+                            {!u.isEmailVerified && !isDeleted && (
                               <span className="rounded-full border border-slate-400/30 bg-slate-500/10 px-1.5 py-0.5 text-[9px] text-slate-400">
                                 unverified
                               </span>
@@ -388,7 +443,7 @@ function UsersPanel({
                           }
                           className="rounded-lg border border-[var(--es-border)] bg-[var(--es-bg-2)] px-2 py-1 text-xs text-[var(--es-text-soft)]"
                         >
-                          {availableRoles().map((r) => (
+                          {availableRoles(u).map((r) => (
                             <option key={r} value={r}>{r}</option>
                           ))}
                         </select>
@@ -398,6 +453,32 @@ function UsersPanel({
                         </span>
                       )}
                     </td>
+                    <td className="px-4 py-3 text-center">
+                      {isDeleted && canManageAdmins ? (
+                        <button
+                          type="button"
+                          disabled={restoreUser.isPending}
+                          onClick={() => handleRestore(u)}
+                          className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-40"
+                        >
+                          Restore
+                        </button>
+                      ) : deletable ? (
+                        <button
+                          type="button"
+                          disabled={deleteUser.isPending}
+                          onClick={() => handleDelete(u)}
+                          title="Soft-delete user"
+                          className="rounded-lg border border-rose-400/20 bg-rose-500/5 p-1.5 text-rose-400/70 transition hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
+                        >
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5">
+                            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+                          </svg>
+                        </button>
+                      ) : (
+                        <span className="text-[var(--es-text-faint)]">—</span>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
@@ -405,7 +486,9 @@ function UsersPanel({
           </table>
 
           {users.data?.items.length === 0 && (
-            <div className="p-8 text-center text-sm text-[var(--es-text-muted)]">No users found.</div>
+            <div className="p-8 text-center text-sm text-[var(--es-text-muted)]">
+              {showDeleted ? "No deleted users." : "No users found."}
+            </div>
           )}
         </div>
       )}
@@ -424,13 +507,11 @@ function UsersPanel({
         </div>
       )}
 
-      {!isOwner && (
-        <p className="text-center text-xs text-[var(--es-text-muted)]">
-          {canManageAdmins
-            ? "You can assign any role including admin."
-            : "Only superadmins can grant admin or superadmin access."}
-        </p>
-      )}
+      <p className="text-center text-xs text-[var(--es-text-muted)]">
+        {canManageAdmins
+          ? "Full access: you can assign any role and delete/restore accounts."
+          : "Admins can promote users to Moderator. Only superadmins can assign Admin roles or delete admins."}
+      </p>
     </div>
   );
 }

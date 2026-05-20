@@ -547,6 +547,7 @@ export type AdminUser = {
   username: string | null;
   role: "USER" | "MODERATOR" | "ADMIN" | "SUPERADMIN";
   isEmailVerified: boolean;
+  deletedAt: string | null;
   createdAt: string;
   _count: {
     personas: number;
