@@ -29,10 +29,11 @@ export default function UnauthorizedPage() {
           Access denied
         </h1>
         <p className="max-w-sm text-sm text-rose-100/60">
-          You don't have permission to view this page.
+          You don&apos;t have permission to view this page.
           {role ? (
             <>
-              {" "}Your current role is{" "}
+              {" "}
+              Your current role is{" "}
               <span className="font-semibold text-rose-200">{role}</span>.
             </>
           ) : null}

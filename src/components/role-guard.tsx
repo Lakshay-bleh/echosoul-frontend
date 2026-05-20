@@ -20,7 +20,7 @@ const DefaultFallback = () => (
   <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
     <p className="text-sm font-semibold text-rose-300">Access denied</p>
     <p className="max-w-xs text-xs text-[var(--es-text-muted)]">
-      You don't have permission to view this content.
+      You don&apos;t have permission to view this content.
     </p>
   </div>
 );
@@ -60,7 +60,9 @@ export function RoleGuard({
   if (loading || allowed === null) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <span className="text-xs text-[var(--es-text-muted)]">Checking permissions…</span>
+        <span className="text-xs text-[var(--es-text-muted)]">
+          Checking permissions…
+        </span>
       </div>
     );
   }

@@ -292,7 +292,7 @@ function UsersPanel({
     return true;
   }
 
-  function availableRoles(current: AdminUser["role"]): AdminUser["role"][] {
+  function availableRoles(): AdminUser["role"][] {
     if (canManageAdmins) return ALL_ROLES;
     return ALL_ROLES.filter((r) => r !== "ADMIN" && r !== "SUPERADMIN");
   }
@@ -388,7 +388,7 @@ function UsersPanel({
                           }
                           className="rounded-lg border border-[var(--es-border)] bg-[var(--es-bg-2)] px-2 py-1 text-xs text-[var(--es-text-soft)]"
                         >
-                          {availableRoles(u.role).map((r) => (
+                          {availableRoles().map((r) => (
                             <option key={r} value={r}>{r}</option>
                           ))}
                         </select>
