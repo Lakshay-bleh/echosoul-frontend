@@ -78,13 +78,12 @@ function collectMetadata(): Record<string, unknown> {
 // ── Sentry forwarding (optional) ─────────────────────────────────────────────
 
 function sentryCapture(err: unknown): void {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const Sentry = require('@sentry/nextjs') as { captureException: (e: unknown) => void };
-    Sentry.captureException(err);
-  } catch {
-    // not installed or not initialised
-  }
+  // Dynamic import with webpackIgnore so the bundler doesn't warn when
+  // @sentry/nextjs is not installed. The import simply rejects at runtime
+  // and the catch swallows it silently.
+  void import(/* webpackIgnore: true */ '@sentry/nextjs' as string)
+    .then((m) => (m as { captureException: (e: unknown) => void }).captureException(err))
+    .catch(() => {});
 }
 
 // ── Core reporter ────────────────────────────────────────────────────────────

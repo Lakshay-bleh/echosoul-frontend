@@ -101,7 +101,7 @@ export function BugReportButton() {
             {status === "done" ? (
               <div className="py-4 text-center">
                 <p className="text-sm font-semibold text-emerald-300">Report sent — thank you!</p>
-                <p className="mt-1 text-xs text-[var(--es-text-muted)]">We'll look into it shortly.</p>
+                <p className="mt-1 text-xs text-[var(--es-text-muted)]">We&apos;ll look into it shortly.</p>
               </div>
             ) : (
               <form onSubmit={submit} className="space-y-3">
