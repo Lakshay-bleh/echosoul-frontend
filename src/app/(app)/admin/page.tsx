@@ -3,9 +3,11 @@
 import React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { apiJson } from "@/lib/api";
+import { RoleGuard } from "@/components/role-guard";
+import { useRbac } from "@/contexts/rbac-context";
+import { Permission } from "@/rbac/permissions";
 import type {
   AdminStats,
   AdminUser,
@@ -14,7 +16,6 @@ import type {
   PaginatedAdminFeedback,
   PaginatedAdminUsers,
   PaginatedBugs,
-  WhoAmI,
 } from "@/types/api";
 
 const OWNER_EMAIL = "jlakshay05@gmail.com";
@@ -34,45 +35,53 @@ function statusColor(s: BugReport["status"]) {
 }
 
 export default function AdminPage() {
-  const router = useRouter();
-  const me = useQuery({
-    queryKey: ["whoami"],
-    queryFn: () => apiJson<WhoAmI>("/users/me", { method: "GET" }),
-    staleTime: 30_000,
-  });
+  return (
+    <RoleGuard minRole="MODERATOR" redirectTo="/unauthorized">
+      <AdminConsole />
+    </RoleGuard>
+  );
+}
 
-  useEffect(() => {
-    if (me.data && me.data.role !== "ADMIN") router.replace("/dashboard");
-  }, [me.data, router]);
-
+function AdminConsole() {
+  const { profile, can, atLeast } = useRbac();
   const [panel, setPanel] = useState<Panel>("overview");
 
-  if (me.isLoading) {
-    return (
-      <div className="mx-auto max-w-6xl space-y-3 py-12">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="es-card h-16 animate-pulse rounded-2xl" />
-        ))}
-      </div>
-    );
-  }
-  if (!me.data || me.data.role !== "ADMIN") {
-    return (
-      <div className="es-card mx-auto max-w-2xl rounded-2xl p-8 text-center text-sm text-[var(--es-text-soft)]">
-        This area is only visible to admins.
-      </div>
-    );
-  }
+  const isOwner = profile?.email?.toLowerCase() === OWNER_EMAIL;
+  const canManageUsers = can(Permission.ADMIN_VIEW_USERS);
 
-  const isOwner = me.data.email?.toLowerCase() === OWNER_EMAIL;
-
-  const NAV: { key: Panel; label: string; icon: React.ReactNode }[] = [
-    { key: "overview", label: "Overview", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
-    { key: "users", label: "Users", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg> },
-    { key: "bugs", label: "Bugs", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M12 8a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M4 12h4M16 12h4M4 16h4M16 16h4"/></svg> },
-    { key: "feedback", label: "Feedback", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> },
-    { key: "signals", label: "Signals", icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> },
-  ];
+  type NavItem = { key: Panel; label: string; icon: React.ReactNode; permission: Permission };
+  const NAV: NavItem[] = [
+    {
+      key: "overview",
+      label: "Overview",
+      permission: Permission.ADMIN_VIEW_DASHBOARD,
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>,
+    },
+    {
+      key: "users",
+      label: "Users",
+      permission: Permission.ADMIN_VIEW_USERS,
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>,
+    },
+    {
+      key: "bugs",
+      label: "Bugs",
+      permission: Permission.ADMIN_VIEW_BUGS,
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M12 8a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M4 12h4M16 12h4M4 16h4M16 16h4"/></svg>,
+    },
+    {
+      key: "feedback",
+      label: "Feedback",
+      permission: Permission.ADMIN_VIEW_FEEDBACK,
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+    },
+    {
+      key: "signals",
+      label: "Signals",
+      permission: Permission.ADMIN_VIEW_SIGNALS,
+      icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>,
+    },
+  ].filter((n) => can(n.permission));
 
   return (
     <div className="mx-auto max-w-7xl pb-16">
@@ -83,7 +92,9 @@ export default function AdminPage() {
             ← Home
           </Link>
           <div className="mt-2 flex items-center gap-2">
-            <p className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">ADMIN CONSOLE</p>
+            <p className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">
+              {atLeast("SUPERADMIN") ? "SUPERADMIN CONSOLE" : atLeast("ADMIN") ? "ADMIN CONSOLE" : "MODERATOR CONSOLE"}
+            </p>
             {isOwner && (
               <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
                 OWNER
@@ -95,8 +106,8 @@ export default function AdminPage() {
           </h1>
         </div>
         <div className="text-right text-xs text-[var(--es-text-muted)]">
-          <div className="font-semibold text-[var(--es-text-soft)]">{me.data.email ?? me.data.displayName}</div>
-          <div>{me.data.role}</div>
+          <div className="font-semibold text-[var(--es-text-soft)]">{profile?.email ?? profile?.displayName}</div>
+          <div>{profile?.role}</div>
         </div>
       </div>
 
@@ -143,7 +154,13 @@ export default function AdminPage() {
         {/* Content */}
         <main className="min-w-0 flex-1">
           {panel === "overview" && <OverviewPanel />}
-          {panel === "users" && <UsersPanel isOwner={isOwner} myId={me.data.id} />}
+          {panel === "users" && canManageUsers && (
+            <UsersPanel
+              isOwner={isOwner}
+              myId={profile?.id ?? ""}
+              canManageAdmins={can(Permission.PLATFORM_MANAGE_ADMINS)}
+            />
+          )}
           {panel === "bugs" && <BugsPanel />}
           {panel === "feedback" && <FeedbackPanel />}
           {panel === "signals" && <SignalsPanel />}
@@ -215,10 +232,29 @@ function OverviewPanel() {
 
 /* ─────────────────────────── Users ──────────────────────────────── */
 
-function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
+const ALL_ROLES: AdminUser["role"][] = ["USER", "MODERATOR", "ADMIN", "SUPERADMIN"];
+
+function roleBadge(role: AdminUser["role"]) {
+  switch (role) {
+    case "SUPERADMIN": return "bg-amber-500/15 text-amber-200 border-amber-400/30";
+    case "ADMIN": return "bg-violet-500/15 text-violet-200 border-violet-400/30";
+    case "MODERATOR": return "bg-sky-500/15 text-sky-200 border-sky-400/30";
+    default: return "bg-white/5 text-[var(--es-text-muted)] border-[var(--es-border)]";
+  }
+}
+
+function UsersPanel({
+  isOwner,
+  myId,
+  canManageAdmins,
+}: {
+  isOwner: boolean;
+  myId: string;
+  canManageAdmins: boolean;
+}) {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<"" | "USER" | "ADMIN">("");
+  const [roleFilter, setRoleFilter] = useState<"" | AdminUser["role"]>("");
   const [page, setPage] = useState(1);
   const limit = 25;
 
@@ -248,9 +284,21 @@ function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
 
   const totalPages = users.data ? Math.ceil(users.data.total / limit) : 1;
 
+  function canChangeRole(u: AdminUser): boolean {
+    if (u.id === myId) return false;
+    if (u.email?.toLowerCase() === OWNER_EMAIL) return false;
+    // Only superadmin can touch ADMIN/SUPERADMIN accounts.
+    if ((u.role === "ADMIN" || u.role === "SUPERADMIN") && !canManageAdmins) return false;
+    return true;
+  }
+
+  function availableRoles(current: AdminUser["role"]): AdminUser["role"][] {
+    if (canManageAdmins) return ALL_ROLES;
+    return ALL_ROLES.filter((r) => r !== "ADMIN" && r !== "SUPERADMIN");
+  }
+
   return (
     <div className="space-y-4">
-      {/* Filters */}
       <div className="flex flex-wrap gap-2">
         <input
           type="search"
@@ -262,19 +310,17 @@ function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
         />
         <select
           value={roleFilter}
-          onChange={(e) => { setRoleFilter(e.target.value as "" | "USER" | "ADMIN"); setPage(1); }}
+          onChange={(e) => { setRoleFilter(e.target.value as "" | AdminUser["role"]); setPage(1); }}
           className="rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text-soft)]"
         >
           <option value="">All roles</option>
-          <option value="USER">USER</option>
-          <option value="ADMIN">ADMIN</option>
+          {ALL_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
         <span className="self-center text-xs text-[var(--es-text-muted)]">
           {users.data ? `${users.data.total} users` : null}
         </span>
       </div>
 
-      {/* Table */}
       {users.isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -297,7 +343,7 @@ function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
             <tbody className="divide-y divide-[var(--es-border)]">
               {(users.data?.items ?? []).map((u) => {
                 const isUserOwner = u.email?.toLowerCase() === OWNER_EMAIL;
-                const canChangeRole = isOwner && !isUserOwner && u.id !== myId;
+                const editable = canChangeRole(u);
                 return (
                   <tr key={u.id} className="transition hover:bg-white/[0.02]">
                     <td className="px-4 py-3">
@@ -333,7 +379,7 @@ function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
                       {u._count.memories}
                     </td>
                     <td className="px-4 py-3">
-                      {canChangeRole ? (
+                      {editable ? (
                         <select
                           value={u.role}
                           disabled={roleUpdate.isPending}
@@ -342,17 +388,12 @@ function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
                           }
                           className="rounded-lg border border-[var(--es-border)] bg-[var(--es-bg-2)] px-2 py-1 text-xs text-[var(--es-text-soft)]"
                         >
-                          <option value="USER">USER</option>
-                          <option value="ADMIN">ADMIN</option>
+                          {availableRoles(u.role).map((r) => (
+                            <option key={r} value={r}>{r}</option>
+                          ))}
                         </select>
                       ) : (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            u.role === "ADMIN"
-                              ? "bg-violet-500/15 text-violet-200 border border-violet-400/30"
-                              : "bg-white/5 text-[var(--es-text-muted)] border border-[var(--es-border)]"
-                          }`}
-                        >
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${roleBadge(u.role)}`}>
                           {u.role}
                         </span>
                       )}
@@ -369,26 +410,15 @@ function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
         </div>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40"
-          >
+          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
             ← Prev
           </button>
-          <span className="text-xs text-[var(--es-text-muted)]">
-            {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40"
-          >
+          <span className="text-xs text-[var(--es-text-muted)]">{page} / {totalPages}</span>
+          <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
             Next →
           </button>
         </div>
@@ -396,7 +426,9 @@ function UsersPanel({ isOwner, myId }: { isOwner: boolean; myId: string }) {
 
       {!isOwner && (
         <p className="text-center text-xs text-[var(--es-text-muted)]">
-          Only the owner can change user roles.
+          {canManageAdmins
+            ? "You can assign any role including admin."
+            : "Only superadmins can grant admin or superadmin access."}
         </p>
       )}
     </div>

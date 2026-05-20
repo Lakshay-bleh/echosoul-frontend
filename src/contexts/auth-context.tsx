@@ -54,6 +54,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setAuthInitError(null);
           setUser(u);
           setLoading(false);
+          // Set/clear a lightweight presence cookie so Next.js middleware can
+          // redirect unauthenticated visitors from protected paths.
+          if (u) {
+            document.cookie = "echosoul_authed=1; path=/; SameSite=Lax; max-age=86400";
+          } else {
+            document.cookie = "echosoul_authed=; path=/; SameSite=Lax; max-age=0";
+          }
         });
       } catch (e) {
         if (cancelled) return;
