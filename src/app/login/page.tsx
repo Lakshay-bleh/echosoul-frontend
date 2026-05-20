@@ -83,7 +83,7 @@ function RightPanel() {
         </svg>
 
         {/* center persona avatar */}
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-rose-500 shadow-lg shadow-violet-500/30 ring-4 ring-white/10">
+        <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-[var(--es-accent)] shadow-lg ring-4 ring-white/10">
           <svg className="h-10 w-10 text-white/90" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.4}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75zm4.875 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75z" />
           </svg>
@@ -281,7 +281,7 @@ export default function LoginPage() {
 
           {/* logo */}
           <div className="mb-10 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-rose-500">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--es-accent)]">
               <svg className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
               </svg>
@@ -305,7 +305,7 @@ export default function LoginPage() {
                 onClick={() => { setTab(t); setError(null); resetPhone(); }}
                 className={`flex-1 rounded-full py-1.5 text-xs font-medium capitalize transition ${
                   tab === t
-                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow"
+                    ? "bg-[var(--es-accent)] text-white shadow"
                     : "text-[var(--es-text-muted)] hover:text-[var(--es-text-soft)]"
                 }`}
               >
@@ -368,7 +368,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-full bg-gradient-to-r from-violet-600 to-rose-500 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:opacity-90 disabled:opacity-50"
+                className="w-full rounded-full bg-[var(--es-accent)] py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? "Please wait…" : "Sign in"}
               </button>
@@ -391,7 +391,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-full bg-gradient-to-r from-violet-600 to-rose-500 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:opacity-90 disabled:opacity-50"
+                className="w-full rounded-full bg-[var(--es-accent)] py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? "Sending OTP…" : "Send OTP"}
               </button>
@@ -417,7 +417,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={busy || otp.length < 6}
-                className="w-full rounded-full bg-gradient-to-r from-violet-600 to-rose-500 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:opacity-90 disabled:opacity-50"
+                className="w-full rounded-full bg-[var(--es-accent)] py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? "Verifying…" : "Verify OTP"}
               </button>

@@ -336,7 +336,7 @@ export default function SettingsPage() {
                         bio: profileBio,
                       })
                     }
-                    className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
+                    className="rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
                   >
                     {profileMut.isPending ? "Saving…" : "Save profile"}
                   </button>
@@ -384,7 +384,7 @@ export default function SettingsPage() {
                       memoryRecallIntensity: recall,
                     })
                   }
-                  className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
+                  className="rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
                 >
                   {saveMut.isPending ? "Saving…" : "Save personality"}
                 </button>
@@ -444,7 +444,7 @@ export default function SettingsPage() {
                         wallpaperChatUrl: wallpaperChatDraft.trim(),
                       })
                     }
-                    className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
+                    className="rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
                   >
                     Save wallpapers
                   </button>
@@ -499,7 +499,7 @@ export default function SettingsPage() {
                 type="button"
                 disabled={saveMut.isPending}
                 onClick={() => void saveMut.mutateAsync({ allowLearnFromChats: learn })}
-                className="mt-4 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
+                className="mt-4 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
               >
                 Save privacy toggle
               </button>
@@ -538,7 +538,7 @@ export default function SettingsPage() {
                     dailyCheckIn: daily,
                   })
                 }
-                className="mt-5 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
+                className="mt-5 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
               >
                 Save notifications
               </button>
@@ -606,7 +606,7 @@ export default function SettingsPage() {
               </p>
               <Link
                 href="/pricing"
-                className="mt-4 inline-flex rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+                className="mt-4 inline-flex rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
               >
                 Plans &amp; pricing
               </Link>

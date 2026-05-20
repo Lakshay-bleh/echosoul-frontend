@@ -132,7 +132,7 @@ function MemoriesPageContent() {
             href={memoriesListHref("library", view, personaFilter)}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               mainTab === "library"
-                ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                ? "bg-[var(--es-accent)] text-white shadow-lg"
                 : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
             }`}
           >
@@ -142,7 +142,7 @@ function MemoriesPageContent() {
             href={memoriesListHref("capsules", "gallery", personaFilter)}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               mainTab === "capsules"
-                ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                ? "bg-[var(--es-accent)] text-white shadow-lg"
                 : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
             }`}
           >
@@ -188,7 +188,7 @@ function MemoriesPageContent() {
                     }}
                     className={`hidden rounded-full px-4 py-2 text-sm font-semibold transition sm:inline-flex ${
                       selectionMode
-                        ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                        ? "bg-[var(--es-accent)] text-white shadow-lg"
                         : "border border-[var(--es-border)] text-[var(--es-text-soft)] hover:border-violet-500/40"
                     }`}
                   >
@@ -197,7 +197,7 @@ function MemoriesPageContent() {
                 ) : null}
                 <Link
                   href={newMemoryHref}
-                  className="flex h-10 items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 transition hover:opacity-90"
+                  className="flex h-10 items-center justify-center rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
                   aria-label="Add memory"
                   title="Add memory"
                 >
@@ -212,7 +212,7 @@ function MemoriesPageContent() {
                 href={memoriesListHref("library", view, "")}
                 className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
                   !personaFilter
-                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    ? "bg-[var(--es-accent)] text-white shadow-lg"
                     : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                 }`}
               >
@@ -224,7 +224,7 @@ function MemoriesPageContent() {
                   href={memoriesListHref("library", view, p.id)}
                   className={`max-w-40 shrink-0 truncate rounded-full px-4 py-2 text-sm font-semibold transition ${
                     personaFilter === p.id
-                      ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                      ? "bg-[var(--es-accent)] text-white shadow-lg"
                       : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                   }`}
                   title={p.name}
@@ -240,7 +240,7 @@ function MemoriesPageContent() {
                 href={memoriesListHref("library", "gallery", personaFilter)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   view === "gallery"
-                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    ? "bg-[var(--es-accent)] text-white shadow-lg"
                     : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                 }`}
               >
@@ -250,7 +250,7 @@ function MemoriesPageContent() {
                 href={memoriesListHref("library", "timeline", personaFilter)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   view === "timeline"
-                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    ? "bg-[var(--es-accent)] text-white shadow-lg"
                     : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                 }`}
               >
@@ -260,7 +260,7 @@ function MemoriesPageContent() {
                 href={memoriesListHref("library", "trash", personaFilter)}
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                   view === "trash"
-                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    ? "bg-[var(--es-accent)] text-white shadow-lg"
                     : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                 }`}
               >
@@ -278,7 +278,7 @@ function MemoriesPageContent() {
               </div>
               <Link
                 href={newMemoryHref}
-                className="flex items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 transition hover:opacity-90"
+                className="flex items-center justify-center rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
                 aria-label="Add memory"
                 title="Add memory"
               >
@@ -292,7 +292,7 @@ function MemoriesPageContent() {
                 href={memoriesListHref("capsules", "gallery", "")}
                 className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
                   !personaFilter
-                    ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                    ? "bg-[var(--es-accent)] text-white shadow-lg"
                     : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                 }`}
               >
@@ -304,7 +304,7 @@ function MemoriesPageContent() {
                   href={memoriesListHref("capsules", "gallery", p.id)}
                   className={`max-w-40 shrink-0 truncate rounded-full px-4 py-2 text-sm font-semibold transition ${
                     personaFilter === p.id
-                      ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-lg shadow-violet-500/20"
+                      ? "bg-[var(--es-accent)] text-white shadow-lg"
                       : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
                   }`}
                   title={p.name}
@@ -389,7 +389,7 @@ function MemoriesPageContent() {
               </p>
               <Link
                 href={memoriesListHref("library", "gallery", personaFilter)}
-                className="mt-4 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+                className="mt-4 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
               >
                 Clear search
               </Link>
@@ -427,7 +427,7 @@ function MemoriesPageContent() {
                 type="button"
                 disabled={trashBatchMut.isPending}
                 onClick={() => void trashBatchMut.mutate([...selectedIds])}
-                className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-50"
+                className="rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-50"
               >
                 {trashBatchMut.isPending ? "Moving…" : "Move to trash"}
               </button>
@@ -451,7 +451,7 @@ function MemoriesPageContent() {
             }}
             className={`rounded-full px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur-md transition ${
               selectionMode
-                ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white shadow-violet-500/20"
+                ? "bg-[var(--es-accent)] text-white"
                 : "border border-[var(--es-border)] bg-[var(--es-bg-2)] text-[var(--es-text-soft)] hover:border-violet-500/40"
             }`}
           >

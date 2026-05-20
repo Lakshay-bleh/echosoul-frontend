@@ -96,7 +96,7 @@ export default function PersonasPage() {
             </Link>
             <Link
               href="/personas/new"
-              className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+              className="shrink-0 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
             >
               Custom
             </Link>
@@ -116,7 +116,7 @@ export default function PersonasPage() {
               onClick={() => setFilter(f.key as typeof filter)}
               className={`shrink-0 px-4 py-2 text-sm font-medium transition ${
                 filter === f.key
-                  ? "rounded-full bg-gradient-to-r from-violet-600 to-rose-500 text-white"
+                  ? "rounded-full bg-[var(--es-accent)] text-white"
                   : "rounded-full border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
               }`}
             >
@@ -151,7 +151,7 @@ export default function PersonasPage() {
             <>
               <Link
                 href="/personas/new"
-                className="mt-5 inline-flex rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+                className="mt-5 inline-flex rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
               >
                 Create your first persona
               </Link>
@@ -183,7 +183,7 @@ export default function PersonasPage() {
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/personas/${p.id}`}
-                    className="block truncate font-semibold text-[var(--es-text)] hover:text-rose-200"
+                    className="block truncate font-semibold text-[var(--es-text)] hover:text-[var(--es-text)]"
                     title={p.name}
                   >
                     {p.name}
@@ -215,7 +215,7 @@ export default function PersonasPage() {
                     type="button"
                     disabled={startChatMut.isPending}
                     onClick={() => startChatMut.mutate(p.id)}
-                    className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
+                    className="rounded-full bg-[var(--es-accent)] px-5 py-2 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
                   >
                     {startChatMut.isPending && startChatMut.variables === p.id ? "…" : "Talk"}
                   </button>

@@ -80,7 +80,7 @@ export default function ChatListPage() {
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+          className="shrink-0 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
         >
           {showForm ? "Cancel" : "+ New chat"}
         </button>
@@ -106,7 +106,7 @@ export default function ChatListPage() {
                 ) : personas.length === 0 ? (
                   <p className="text-xs text-[var(--es-text-soft)]">
                     No personas yet.{" "}
-                    <Link href="/personas/new" className="text-rose-300 hover:underline">
+                    <Link href="/personas/new" className="text-[var(--es-accent-hover)] hover:underline">
                       Create one first →
                     </Link>
                   </p>
@@ -150,7 +150,7 @@ export default function ChatListPage() {
                 type="button"
                 disabled={!canStart}
                 onClick={() => create.mutate()}
-                className="w-full rounded-full bg-gradient-to-r from-violet-600 to-rose-500 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-40"
+                className="w-full rounded-full bg-[var(--es-accent)] py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
               >
                 {create.isPending ? "Starting…" : "Start chat"}
               </button>
@@ -178,7 +178,7 @@ export default function ChatListPage() {
               <button
                 type="button"
                 onClick={() => setShowForm(true)}
-                className="mt-5 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+                className="mt-5 inline-flex items-center justify-center rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
               >
                 Start your first chat
               </button>
@@ -202,7 +202,7 @@ export default function ChatListPage() {
                       {/* Avatar circle */}
                       <span
                         aria-hidden
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-600 to-rose-500 text-xs font-bold text-white"
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--es-accent)] text-xs font-bold text-white"
                       >
                         {(c.persona?.name ?? "?")[0]?.toUpperCase()}
                       </span>

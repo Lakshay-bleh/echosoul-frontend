@@ -122,7 +122,7 @@ export default function PersonaTemplatesPage() {
                   <div className="flex items-start gap-3">
                     <span
                       aria-hidden
-                      className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500/40 to-rose-500/40 text-2xl"
+                      className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--es-accent-soft)] text-2xl"
                     >
                       {t.avatarEmoji ?? "✦"}
                     </span>
@@ -187,7 +187,7 @@ export default function PersonaTemplatesPage() {
                   relationship: customRelationship,
                 })
               }
-              className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90 disabled:opacity-60"
+              className="shrink-0 rounded-full bg-[var(--es-accent)] px-6 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-60"
             >
               {instantiate.isPending ? "Creating…" : "Use this persona"}
             </button>

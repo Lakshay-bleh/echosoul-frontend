@@ -125,7 +125,7 @@ export default function PersonaTrainingPage() {
             onClick={() => setTab(t.key)}
             className={`rounded-full px-4 py-2 text-sm font-medium transition ${
               tab === t.key
-                ? "bg-gradient-to-r from-violet-600 to-rose-500 text-white"
+                ? "bg-[var(--es-accent)] text-white"
                 : "border border-[var(--es-border)] text-[var(--es-text-muted)] hover:border-violet-500/40"
             }`}
           >
@@ -295,7 +295,7 @@ function MemoriesTab({ personaId }: { personaId: string }) {
             type="button"
             disabled={createMut.isPending || draft.content.trim().length === 0}
             onClick={() => createMut.mutate()}
-            className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="rounded-full bg-[var(--es-accent)] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
           >
             {createMut.isPending ? "Adding…" : "Add memory"}
           </button>
@@ -558,7 +558,7 @@ function BehaviorTab({
           type="button"
           disabled={saveMut.isPending}
           onClick={() => saveMut.mutate()}
-          className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          className="rounded-full bg-[var(--es-accent)] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
           {saveMut.isPending ? "Saving…" : "Save behavior"}
         </button>
@@ -611,7 +611,7 @@ function PreviewTab({ personaId }: { personaId: string }) {
               setError(null);
               previewMut.mutate();
             }}
-            className="rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="rounded-full bg-[var(--es-accent)] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
           >
             {previewMut.isPending ? "Generating…" : "Preview reply"}
           </button>

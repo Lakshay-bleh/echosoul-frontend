@@ -1,69 +1,132 @@
 @import "tailwindcss";
 
 /**
- * EchoSoul design tokens — single source of truth for color, depth, motion.
- * Use these via Tailwind arbitrary values (e.g. `bg-[var(--es-surface)]`) or via
- * the named utility classes defined at the bottom of this file.
+ * EchoSoul Design System v2 — "Midnight Calm"
+ * ────────────────────────────────────────────
+ * Professional · Ethical · Human-centered · Trustworthy
+ *
+ * Architecture:
+ *   1. Token layer  — all --es-* custom properties
+ *   2. Tailwind overrides — remap violet scale to calm indigo
+ *   3. Base styles  — body, selection, scrollbars
+ *   4. Surfaces     — es-card, es-card-strong, es-panel
+ *   5. Buttons      — es-btn-brand, es-btn-ghost
+ *   6. Form controls — es-input, es-textarea, es-select
+ *   7. Typography   — es-page-title, es-section-title, es-overline
+ *   8. Badges       — semantic color variants
+ *   9. Layout       — es-page, es-page-header, es-divider
+ *  10. Table        — es-table-wrap, es-table
+ *  11. States       — es-empty, es-skeleton
+ *  12. Motion       — keyframes + animation classes
+ *  13. Utilities    — clamp, quiet-mode
  */
+
+/* ─────────────────────────────────────────────────────────────
+   1. DESIGN TOKENS
+   ───────────────────────────────────────────────────────────── */
 :root {
-  --background: #0a0612;
-  --foreground: #f5edf6;
+  /* Backgrounds — warm midnight, subtle depth */
+  --background:  #0f0e13;
+  --foreground:  #f0ecf8;
 
-  --es-bg: #0a0612;
-  --es-bg-2: #120b1f;
-  --es-surface: rgba(20, 14, 32, 0.72);
-  --es-surface-2: rgba(28, 20, 44, 0.78);
-  --es-surface-3: rgba(38, 28, 58, 0.86);
-  --es-overlay: rgba(8, 4, 18, 0.78);
+  --es-bg:   #0f0e13;
+  --es-bg-2: #17151f;
+  --es-bg-3: #201d2c;
 
-  --es-text: #f5edf6;
-  --es-text-soft: #cbb8d6;
-  --es-text-muted: #8c7da0;
-  --es-text-faint: #5d5371;
+  /* Glass surfaces — reduced blur for clarity & performance */
+  --es-surface:   rgba(23, 21, 31, 0.84);
+  --es-surface-2: rgba(32, 29, 44, 0.90);
+  --es-surface-3: rgba(42, 38, 58, 0.94);
+  --es-overlay:   rgba(10, 8, 18, 0.82);
 
-  --es-border: rgba(255, 255, 255, 0.08);
-  --es-border-strong: rgba(255, 255, 255, 0.16);
-  --es-border-accent: rgba(244, 114, 182, 0.35);
+  /* Text scale — warm neutral, clear hierarchy */
+  --es-text:       #f0ecf8;
+  --es-text-soft:  #b9b3cc;
+  --es-text-muted: #726a86;
+  --es-text-faint: #49445c;
 
-  --es-brand-1: #a855f7;
-  --es-brand-2: #d946ef;
-  --es-brand-3: #f43f5e;
-  --es-brand-soft: rgba(217, 70, 239, 0.18);
-  --es-brand-glow: 0 8px 24px -6px rgba(217, 70, 239, 0.45),
-    0 4px 10px -4px rgba(244, 63, 94, 0.35);
+  /* Borders — subtle, high-contrast option, accent tint */
+  --es-border:        rgba(255, 255, 255, 0.07);
+  --es-border-strong: rgba(255, 255, 255, 0.12);
+  --es-border-accent: rgba(109, 101, 184, 0.30);
 
+  /* ── Accent: Muted Indigo ──────────────────────────────────
+     Desaturated from neon purple → professional, trustworthy.
+     Reads calm. Works well for grief/emotional support context. */
+  --es-accent:        #6d65b8;
+  --es-accent-hover:  #7d76c9;
+  --es-accent-deep:   #5552a0;
+  --es-accent-soft:   rgba(109, 101, 184, 0.10);
+  --es-accent-border: rgba(109, 101, 184, 0.28);
+
+  /* Brand aliases (backward-compat — used by existing components) */
+  --es-brand-1:    #6d65b8;
+  --es-brand-2:    #7d76c9;
+  --es-brand-3:    #a49ede;
+  --es-brand-soft: rgba(109, 101, 184, 0.10);
+  --es-brand-glow: 0 2px 14px -4px rgba(109, 101, 184, 0.38);
+
+  /* Semantic status */
   --es-success: #34d399;
-  --es-warning: #fbbf24;
-  --es-danger: #f87171;
-  --es-info: #60a5fa;
+  --es-warning: #f59e0b;
+  --es-danger:  #f87171;
+  --es-info:    #60a5fa;
 
-  --es-r-sm: 8px;
-  --es-r-md: 12px;
-  --es-r-lg: 16px;
-  --es-r-xl: 22px;
+  /* Radius scale */
+  --es-r-sm:   6px;
+  --es-r-md:   10px;
+  --es-r-lg:   14px;
+  --es-r-xl:   20px;
   --es-r-pill: 9999px;
 
-  --es-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --es-shadow-md: 0 6px 18px -6px rgba(0, 0, 0, 0.5);
-  --es-shadow-lg: 0 18px 48px -16px rgba(0, 0, 0, 0.55);
+  /* Shadows */
+  --es-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.40), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --es-shadow-md: 0 4px 16px -4px rgba(0, 0, 0, 0.55);
+  --es-shadow-lg: 0 12px 40px -12px rgba(0, 0, 0, 0.65);
 
-  --es-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --es-dur-fast: 120ms;
-  --es-dur-base: 200ms;
-  --es-dur-slow: 320ms;
+  /* Motion */
+  --es-ease:     cubic-bezier(0.4, 0, 0.2, 1);
+  --es-dur-fast: 100ms;
+  --es-dur-base: 160ms;
+  --es-dur-slow: 270ms;
 
-  --es-rail-w: 16rem;
-  --es-header-h: 56px;
+  /* Layout */
+  --es-rail-w:         15rem;       /* 240 px sidebar */
+  --es-header-h:       52px;
   --es-composer-h-min: 64px;
+  --es-content-max:    72rem;       /* page content cap */
+  --es-gap-page:       1.5rem;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   2. TAILWIND THEME OVERRIDES
+   Remap the entire violet scale → calm indigo.
+   Every existing `violet-*` Tailwind class inherits the new
+   palette automatically — no page-level changes needed.
+   ───────────────────────────────────────────────────────────── */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Calm indigo replaces neon violet */
+  --color-violet-50:  #f3f2fa;
+  --color-violet-100: #e5e3f5;
+  --color-violet-200: #cac5eb;
+  --color-violet-300: #a59edd;
+  --color-violet-400: #8079cf;
+  --color-violet-500: #6d65b8;
+  --color-violet-600: #5a52a4;
+  --color-violet-700: #463f8d;
+  --color-violet-800: #332e6f;
+  --color-violet-900: #201d4e;
+  --color-violet-950: #120f30;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   3. BASE
+   ───────────────────────────────────────────────────────────── */
 html, body { height: 100%; }
 
 body {
@@ -72,79 +135,332 @@ body {
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-size: 0.9375rem;   /* 15 px base — slightly larger than 14 for readability */
+  line-height: 1.6;
 }
 
-::selection { background: rgba(244, 114, 182, 0.35); color: #fff; }
+/* Global overflow protection — prevents text from collapsing or overflowing */
+p, li, dd, figcaption, td, th, label {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+img, video, svg { max-width: 100%; display: block; }
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
 
-* { scrollbar-width: thin; scrollbar-color: rgba(217, 70, 239, 0.35) transparent; }
-*::-webkit-scrollbar { width: 10px; height: 10px; }
+/* Consistent selection color (accent-tinted, not neon pink) */
+::selection { background: rgba(109, 101, 184, 0.28); color: #fff; }
+
+/* Thin neutral scrollbars — no more gradient purple */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.10) transparent; }
+*::-webkit-scrollbar { width: 5px; height: 5px; }
 *::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(168, 85, 247, 0.45), rgba(244, 63, 94, 0.45));
-  border-radius: 999px; border: 2px solid transparent; background-clip: padding-box;
+  background: rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
 }
-*::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(168, 85, 247, 0.7), rgba(244, 63, 94, 0.7));
-  background-clip: padding-box;
-}
+*::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.20); }
 *::-webkit-scrollbar-track { background: transparent; }
 
+/* Global focus ring — consistent across all interactive elements */
+:focus-visible {
+  outline: 2px solid var(--es-accent-border);
+  outline-offset: 2px;
+  border-radius: var(--es-r-sm);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   4. SURFACES
+   ───────────────────────────────────────────────────────────── */
 .es-card {
   background: var(--es-surface);
   border: 1px solid var(--es-border);
   border-radius: var(--es-r-lg);
-  backdrop-filter: blur(14px) saturate(120%);
-  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(115%);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
 }
+
 .es-card-strong {
   background: var(--es-surface-2);
   border: 1px solid var(--es-border-strong);
   border-radius: var(--es-r-lg);
-  backdrop-filter: blur(18px) saturate(125%);
-  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(16px) saturate(118%);
+  -webkit-backdrop-filter: blur(16px) saturate(118%);
 }
+
+/* Flat panel — for sidebars, inner sections, no blur needed */
+.es-panel {
+  background: var(--es-bg-2);
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-r-xl);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   5. BUTTONS
+   ───────────────────────────────────────────────────────────── */
+
+/* Primary — solid accent (replaces neon gradient) */
 .es-btn-brand {
-  background: linear-gradient(135deg, var(--es-brand-1), var(--es-brand-2) 55%, var(--es-brand-3));
+  background: var(--es-accent);
   color: #fff;
-  box-shadow: var(--es-brand-glow);
-  transition: transform var(--es-dur-fast) var(--es-ease), filter var(--es-dur-fast) var(--es-ease);
+  font-weight: 500;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 3px 12px -4px rgba(109, 101, 184, 0.40);
+  transition:
+    background    var(--es-dur-fast) var(--es-ease),
+    box-shadow    var(--es-dur-fast) var(--es-ease),
+    transform     var(--es-dur-fast) var(--es-ease);
 }
-.es-btn-brand:hover { filter: brightness(1.08); }
-.es-btn-brand:active { transform: translateY(1px) scale(0.98); }
+.es-btn-brand:hover {
+  background: var(--es-accent-hover);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    0 5px 18px -5px rgba(109, 101, 184, 0.50);
+}
+.es-btn-brand:active  { transform: translateY(1px) scale(0.99); }
+.es-btn-brand:disabled { opacity: 0.45; pointer-events: none; }
+
+/* Ghost — subtle secondary action */
 .es-btn-ghost {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--es-border);
-  color: var(--es-text);
-  transition: background var(--es-dur-fast) var(--es-ease), border-color var(--es-dur-fast) var(--es-ease);
+  color: var(--es-text-soft);
+  transition:
+    background   var(--es-dur-fast) var(--es-ease),
+    border-color var(--es-dur-fast) var(--es-ease),
+    color        var(--es-dur-fast) var(--es-ease);
 }
-.es-btn-ghost:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--es-border-strong); }
+.es-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--es-border-strong);
+  color: var(--es-text);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   6. FORM CONTROLS
+   Standardized across all pages — use these instead of
+   per-page input styling.
+   ───────────────────────────────────────────────────────────── */
+.es-input,
+.es-textarea,
+.es-select {
+  width: 100%;
+  background: var(--es-bg-2);
+  border: 1px solid var(--es-border-strong);
+  border-radius: var(--es-r-md);
+  padding: 0.5625rem 0.875rem;
+  font-size: 0.875rem;
+  color: var(--es-text);
+  outline: none;
+  transition:
+    border-color var(--es-dur-fast) var(--es-ease),
+    box-shadow   var(--es-dur-fast) var(--es-ease);
+}
+.es-input::placeholder,
+.es-textarea::placeholder { color: var(--es-text-faint); }
+.es-input:focus,
+.es-textarea:focus,
+.es-select:focus {
+  border-color: var(--es-accent-border);
+  box-shadow: 0 0 0 3px var(--es-accent-soft);
+}
+.es-textarea {
+  resize: vertical;
+  line-height: 1.6;
+  padding-top:    0.625rem;
+  padding-bottom: 0.625rem;
+}
+.es-select { appearance: none; cursor: pointer; }
+
+/* ─────────────────────────────────────────────────────────────
+   7. TYPOGRAPHY UTILITIES
+   ───────────────────────────────────────────────────────────── */
+.es-page-title {
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  color: var(--es-text);
+}
+.es-section-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.013em;
+  color: var(--es-text);
+}
+.es-overline {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--es-text-muted);
+}
+
+/* Gradient text — calm indigo spectrum (not neon pink) */
 .es-text-gradient {
-  background: linear-gradient(90deg, #fbcfe8, #f0abfc 45%, #fda4af);
+  background: linear-gradient(95deg, var(--es-brand-3) 0%, var(--es-brand-1) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   8. BADGES
+   ───────────────────────────────────────────────────────────── */
+.es-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--es-r-pill);
+  padding: 0.1875rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.es-badge-neutral {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--es-border);
+  color: var(--es-text-muted);
+}
+.es-badge-accent {
+  background: var(--es-accent-soft);
+  border-color: var(--es-accent-border);
+  color: var(--es-accent-hover);
+}
+.es-badge-success {
+  background: rgba(52, 211, 153, 0.10);
+  border-color: rgba(52, 211, 153, 0.25);
+  color: #34d399;
+}
+.es-badge-warning {
+  background: rgba(245, 158, 11, 0.10);
+  border-color: rgba(245, 158, 11, 0.25);
+  color: #f59e0b;
+}
+.es-badge-danger {
+  background: rgba(248, 113, 113, 0.10);
+  border-color: rgba(248, 113, 113, 0.25);
+  color: #f87171;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   9. LAYOUT HELPERS
+   ───────────────────────────────────────────────────────────── */
+.es-page {
+  max-width: var(--es-content-max);
+  margin: 0 auto;
+  padding-bottom: 4rem;
+}
+.es-page-header {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--es-border);
+}
+.es-section { margin-top: 2rem; }
+.es-divider {
+  border: none;
+  border-top: 1px solid var(--es-border);
+  margin: 1.25rem 0;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   10. TABLE
+   ───────────────────────────────────────────────────────────── */
+.es-table-wrap {
+  overflow-x: auto;
+  border-radius: var(--es-r-lg);
+  border: 1px solid var(--es-border);
+}
+.es-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.es-table th {
+  padding: 0.625rem 1rem;
+  text-align: left;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--es-text-muted);
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--es-border);
+  white-space: nowrap;
+}
+.es-table td {
+  padding: 0.6875rem 1rem;
+  border-bottom: 1px solid var(--es-border);
+  color: var(--es-text-soft);
+  vertical-align: middle;
+}
+.es-table tr:last-child td { border-bottom: none; }
+.es-table tbody tr:hover td { background: rgba(255, 255, 255, 0.015); }
+
+/* ─────────────────────────────────────────────────────────────
+   11. EMPTY / SKELETON STATES
+   ───────────────────────────────────────────────────────────── */
+.es-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--es-text-muted);
+  font-size: 0.875rem;
+}
+.es-skeleton {
+  border-radius: var(--es-r-md);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: es-shimmer 1.6s ease-in-out infinite;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   12. MOTION / KEYFRAMES
+   ───────────────────────────────────────────────────────────── */
 @keyframes es-fade-up {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .es-fade-up { animation: es-fade-up var(--es-dur-base) var(--es-ease) both; }
 
+@keyframes es-shimmer {
+  to { background-position: -200% 0; }
+}
+
 @keyframes es-pulse-dot {
-  0%, 100% { opacity: 0.35; transform: translateY(0); }
-  50% { opacity: 1; transform: translateY(-2px); }
+  0%, 100% { opacity: 0.30; transform: translateY(0); }
+  50%       { opacity: 1;    transform: translateY(-2px); }
 }
 .es-typing-dot {
-  display: inline-block; width: 6px; height: 6px; margin: 0 1px;
-  border-radius: 999px; background: var(--es-brand-2);
+  display: inline-block;
+  width: 5px; height: 5px;
+  margin: 0 1.5px;
+  border-radius: 999px;
+  background: var(--es-accent);
   animation: es-pulse-dot 1.1s var(--es-ease) infinite;
 }
 .es-typing-dot:nth-child(2) { animation-delay: 0.15s; }
-.es-typing-dot:nth-child(3) { animation-delay: 0.3s; }
+.es-typing-dot:nth-child(3) { animation-delay: 0.30s; }
 
-/* Quiet-mode for chat — softens chrome to put words first. */
+/* ─────────────────────────────────────────────────────────────
+   13. UTILITIES
+   ───────────────────────────────────────────────────────────── */
+
+/* Chat quiet-mode — softens chrome to keep focus on words */
 [data-quiet="1"] .es-fade-up > .my-3 { display: none; }
 
+/* Line-clamp helpers */
 .es-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .es-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .es-clamp-6 { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }

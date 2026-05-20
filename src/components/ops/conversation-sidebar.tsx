@@ -133,14 +133,14 @@ export function ConversationSidebar() {
                 href={href}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                   active
-                    ? "bg-gradient-to-r from-violet-600/20 to-rose-500/10 text-[var(--es-text)] ring-1 ring-violet-500/20"
+                    ? "bg-[var(--es-accent-soft)] text-[var(--es-text)] ring-1 ring-[var(--es-accent-border)]"
                     : "text-[var(--es-text-muted)] hover:bg-white/5 hover:text-[var(--es-text-soft)]"
                 }`}
               >
-                <span className={active ? "text-violet-400" : ""}>{icon}</span>
+                <span className={active ? "text-[var(--es-accent-hover)]" : ""}>{icon}</span>
                 {label}
                 {active && (
-                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gradient-to-r from-violet-400 to-rose-400" />
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--es-accent)]" />
                 )}
               </Link>
             </li>
@@ -153,7 +153,7 @@ export function ConversationSidebar() {
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
           Recent
         </p>
-        <Link href="/chat" className="text-[10px] font-medium text-violet-400 hover:text-violet-300">
+        <Link href="/chat" className="text-[10px] font-medium text-[var(--es-accent-hover)] hover:text-[var(--es-text-soft)]">
           All
         </Link>
       </div>
@@ -167,7 +167,7 @@ export function ConversationSidebar() {
       ) : totalThreads === 0 ? (
         <p className="px-2 text-xs leading-relaxed text-[var(--es-text-faint)]">
           No chats yet.{" "}
-          <Link href="/chat" className="text-violet-400 hover:underline">Start one</Link>.
+          <Link href="/chat" className="text-[var(--es-accent-hover)] hover:underline">Start one</Link>.
         </p>
       ) : (
         <>
@@ -182,7 +182,7 @@ export function ConversationSidebar() {
                     href={`/chat/${c.id}`}
                     className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition-all ${
                       active
-                        ? "bg-gradient-to-r from-violet-600/15 to-rose-500/10 ring-1 ring-violet-500/20"
+                        ? "bg-[var(--es-accent-soft)] ring-1 ring-[var(--es-accent-border)]"
                         : "hover:bg-white/5"
                     }`}
                   >
@@ -203,7 +203,7 @@ export function ConversationSidebar() {
                       </span>
                     </span>
                     {c.pinned && (
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--es-accent)]" />
                     )}
                   </Link>
                 </li>
@@ -211,7 +211,7 @@ export function ConversationSidebar() {
             })}
           </ul>
           {moreCount > 0 && (
-            <Link href="/chat" className="mt-1 block px-2 text-[11px] font-medium text-violet-400/80 hover:text-violet-300">
+            <Link href="/chat" className="mt-1 block px-2 text-[11px] font-medium text-[var(--es-accent-hover)]/80 hover:text-[var(--es-accent-hover)]">
               +{moreCount} more
             </Link>
           )}

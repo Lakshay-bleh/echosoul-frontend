@@ -92,7 +92,7 @@ export default function JournalIndexPage() {
             />
             <Link
               href="/journal/new"
-              className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+              className="shrink-0 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
             >
               New entry
             </Link>
@@ -141,7 +141,7 @@ export default function JournalIndexPage() {
           {!q.trim() ? (
             <Link
               href="/journal/new"
-              className="mt-5 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:opacity-90"
+              className="mt-5 inline-flex items-center justify-center rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
             >
               Write your first entry
             </Link>
