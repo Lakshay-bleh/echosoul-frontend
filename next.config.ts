@@ -13,6 +13,8 @@ import type { NextConfig } from "next";
  */
 
 /** `/community` → `/communities` is an HTTP 301 in `src/middleware.ts` (next.config redirects cannot emit 301). */
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  output: process.env.NEXT_BUILD_STANDALONE === "1" ? "standalone" : undefined,
+};
 
 export default nextConfig;

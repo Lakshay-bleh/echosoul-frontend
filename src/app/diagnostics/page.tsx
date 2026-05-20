@@ -82,7 +82,7 @@ export default function DiagnosticsPage() {
         parsed = {};
       }
       const statusOk = parsed.status === "ok";
-      const serviceOk = parsed.service === "neuronerp-ai";
+      const serviceOk = parsed.service === "echosoul-ai";
       const foreignBuild =
         typeof parsed.buildId === "string" || typeof parsed.buildId === "number";
       let hint: string | null = null;
@@ -94,7 +94,7 @@ export default function DiagnosticsPage() {
             "Health JSON looks like a different app on this port (unexpected fields). In ai-web/.env.local set NEXT_PUBLIC_API_URL to this repo’s Nest (e.g. http://127.0.0.1:3010/v1) or clear it and set AI_DEV_API_ORIGIN to match `npm run start:dev:3010` in ai/.";
         } else {
           hint =
-            'Expected `{"status":"ok","service":"neuronerp-ai"}`. Point NEXT_PUBLIC_API_URL / AI_DEV_API_ORIGIN at the neuronerp `ai` server you just started.';
+            'Expected `{"status":"ok","service":"echosoul-ai"}`. Point NEXT_PUBLIC_API_URL / AI_DEV_API_ORIGIN at the echosoul `ai` server you just started.';
         }
       } else if (!res.ok) {
         hint = `HTTP ${res.status}. Start Nest from ai/, check port, CORS_ORIGIN in ai/.env, and that this URL is correct.`;
@@ -171,7 +171,7 @@ export default function DiagnosticsPage() {
               : "border-amber-500/40 bg-amber-950/30 text-amber-100/95"
           }`}
         >
-          <p className="font-medium">{state.ok ? "OK — neuronerp API in path." : "Problem detected"}</p>
+          <p className="font-medium">{state.ok ? "OK — EchoSoul API in path." : "Problem detected"}</p>
           <p className="mt-2 font-mono text-[11px] text-slate-300">GET {state.url}</p>
           <p className="mt-1 font-mono text-[11px] text-slate-400">HTTP {state.httpStatus}</p>
           <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-black/40 p-3 text-[10px] text-slate-300">

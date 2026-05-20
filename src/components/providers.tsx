@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { AnalyticsRuntime } from "@/components/analytics-runtime";
 import { AuthProvider } from "@/contexts/auth-context";
+import { RbacProvider } from "@/contexts/rbac-context";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -18,7 +19,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <AnalyticsRuntime>{children}</AnalyticsRuntime>
+        <RbacProvider>
+          <AnalyticsRuntime>{children}</AnalyticsRuntime>
+        </RbacProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

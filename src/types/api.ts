@@ -545,7 +545,7 @@ export type AdminUser = {
   email: string | null;
   displayName: string | null;
   username: string | null;
-  role: "USER" | "ADMIN";
+  role: "USER" | "MODERATOR" | "ADMIN" | "SUPERADMIN";
   isEmailVerified: boolean;
   createdAt: string;
   _count: {
@@ -617,5 +617,5 @@ export type WhoAmI = {
   displayName: string | null;
   username: string | null;
   bio: string | null;
-  role: "USER" | "ADMIN" | "MODERATOR";
+  role: "USER" | "MODERATOR" | "ADMIN" | "SUPERADMIN";
 };
