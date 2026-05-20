@@ -160,44 +160,56 @@ function AdminConsole() {
   return (
     <div className="mx-auto max-w-7xl pb-16">
       {/* Top bar */}
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <Link
-            href="/dashboard"
-            className="text-xs text-[var(--es-text-muted)] hover:text-rose-300"
-          >
-            ← Home
-          </Link>
-          <div className="mt-2 flex items-center gap-2">
-            <p className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">
-              {atLeast("SUPERADMIN")
-                ? "SUPERADMIN CONSOLE"
-                : atLeast("ADMIN")
-                  ? "ADMIN CONSOLE"
-                  : "MODERATOR CONSOLE"}
-            </p>
-            {isOwner && (
-              <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                OWNER
-              </span>
-            )}
+      <div className="mb-8">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1 text-xs text-[var(--es-text-muted)] transition hover:text-[var(--es-accent)]"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-3 w-3"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+          Back to app
+        </Link>
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--es-border)] bg-[var(--es-accent)]/10">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5 text-[var(--es-accent)]">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">
+                  {atLeast("SUPERADMIN")
+                    ? "SUPERADMIN CONSOLE"
+                    : atLeast("ADMIN")
+                      ? "ADMIN CONSOLE"
+                      : "MODERATOR CONSOLE"}
+                </span>
+                {isOwner && (
+                  <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                    OWNER
+                  </span>
+                )}
+              </div>
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--es-text)] sm:text-3xl">
+                Operations
+              </h1>
+            </div>
           </div>
-          <h1 className="es-text-gradient text-2xl font-semibold tracking-tight sm:text-3xl">
-            Operations
-          </h1>
-        </div>
-        <div className="text-right text-xs text-[var(--es-text-muted)]">
-          <div className="font-semibold text-[var(--es-text-soft)]">
-            {profile?.email ?? profile?.displayName}
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-sm font-medium text-[var(--es-text-soft)]">
+              {profile?.displayName ?? profile?.email}
+            </span>
+            <span className="rounded-full border border-[var(--es-accent)]/30 bg-[var(--es-accent)]/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[var(--es-accent)]">
+              {profile?.role}
+            </span>
           </div>
-          <div>{profile?.role}</div>
         </div>
       </div>
 
       <div className="flex gap-5">
         {/* Sidebar */}
-        <aside className="hidden shrink-0 sm:block" style={{ width: 180 }}>
-          <nav className="space-y-0.5 rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-2">
+        <aside className="hidden shrink-0 sm:block" style={{ width: 192 }}>
+          <nav className="sticky top-4 space-y-0.5 rounded-2xl border border-[var(--es-border)] bg-[var(--es-bg-2)]/60 p-2 backdrop-blur-sm">
             {NAV.map((n) => (
               <button
                 key={n.key}
@@ -205,11 +217,13 @@ function AdminConsole() {
                 onClick={() => setPanel(n.key)}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                   panel === n.key
-                    ? "bg-white/10 text-[var(--es-text)]"
+                    ? "bg-[var(--es-accent)]/15 text-[var(--es-accent)] ring-1 ring-[var(--es-accent)]/20"
                     : "text-[var(--es-text-soft)] hover:bg-white/5 hover:text-[var(--es-text)]"
                 }`}
               >
-                {n.icon}
+                <span className={panel === n.key ? "text-[var(--es-accent)]" : "text-[var(--es-text-muted)]"}>
+                  {n.icon}
+                </span>
                 {n.label}
               </button>
             ))}
@@ -223,12 +237,13 @@ function AdminConsole() {
               key={n.key}
               type="button"
               onClick={() => setPanel(n.key)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                 panel === n.key
-                  ? "es-btn-brand text-white"
+                  ? "bg-[var(--es-accent)] text-white"
                   : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)]"
               }`}
             >
+              {n.icon}
               {n.label}
             </button>
           ))}
@@ -258,17 +273,36 @@ function StatCard({
   label,
   value,
   sub,
+  icon,
+  accent,
 }: {
   label: string;
   value: React.ReactNode;
   sub?: string;
+  icon?: React.ReactNode;
+  accent?: "violet" | "emerald" | "amber" | "sky" | "rose";
 }) {
+  const accentMap = {
+    violet: "text-violet-400 bg-violet-500/10 border-violet-400/20",
+    emerald: "text-emerald-400 bg-emerald-500/10 border-emerald-400/20",
+    amber: "text-amber-400 bg-amber-500/10 border-amber-400/20",
+    sky: "text-sky-400 bg-sky-500/10 border-sky-400/20",
+    rose: "text-rose-400 bg-rose-500/10 border-rose-400/20",
+  };
+  const iconClass = accent ? accentMap[accent] : "text-[var(--es-accent)] bg-[var(--es-accent)]/10 border-[var(--es-accent)]/20";
   return (
-    <div className="es-card-strong rounded-2xl p-4">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--es-text)]">
+    <div className="es-card-strong rounded-2xl p-4 transition hover:border-[var(--es-border-accent)]">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
+          {label}
+        </p>
+        {icon && (
+          <div className={`flex h-7 w-7 items-center justify-center rounded-lg border ${iconClass}`}>
+            {icon}
+          </div>
+        )}
+      </div>
+      <p className="text-2xl font-semibold tabular-nums text-[var(--es-text)]">
         {value}
       </p>
       {sub ? (
@@ -298,39 +332,50 @@ function OverviewPanel() {
   const d = stats.data;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <section>
-        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
-          Users
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <StatCard label="Total users" value={d?.users.total ?? "—"} />
-          <StatCard label="New today" value={d?.users.today ?? "—"} />
-          <StatCard label="New this week" value={d?.users.week ?? "—"} />
-          <StatCard label="New this month" value={d?.users.month ?? "—"} />
-          <StatCard label="Admins" value={d?.users.admins ?? "—"} />
-          <StatCard
-            label="Active (7d)"
-            value={d?.activeUsersWeek ?? "—"}
-            sub="distinct users w/ events"
-          />
+        <div className="mb-4 flex items-center gap-2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4 text-[var(--es-accent)]">
+            <circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/>
+          </svg>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Users</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3">
+          <StatCard label="Total users" value={d?.users.total ?? "—"} accent="violet"
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>} />
+          <StatCard label="Active (7d)" value={d?.activeUsersWeek ?? "—"} sub="distinct w/ events" accent="emerald"
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>} />
+          <StatCard label="Admins" value={d?.users.admins ?? "—"} accent="amber"
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>} />
+          <StatCard label="New today" value={d?.users.today ?? "—"} accent="sky"
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>} />
+          <StatCard label="New this week" value={d?.users.week ?? "—"} accent="sky"
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>} />
+          <StatCard label="New this month" value={d?.users.month ?? "—"} accent="sky"
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>} />
         </div>
       </section>
 
       <section>
-        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
-          Content
-        </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <StatCard label="Personas" value={d?.personas.total ?? "—"} />
-          <StatCard
-            label="Conversations"
-            value={d?.conversations.total ?? "—"}
-          />
-          <StatCard label="Messages" value={d?.messages.total ?? "—"} />
-          <StatCard label="Memories" value={d?.memories.total ?? "—"} />
-          <StatCard label="Journal entries" value={d?.journals.total ?? "—"} />
-          <StatCard label="Open bugs" value={d?.bugs.open ?? "—"} />
+        <div className="mb-4 flex items-center gap-2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4 text-[var(--es-accent)]">
+            <path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/>
+          </svg>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Content</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3">
+          <StatCard label="Personas" value={d?.personas.total ?? "—"}
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>} />
+          <StatCard label="Conversations" value={d?.conversations.total ?? "—"}
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>} />
+          <StatCard label="Messages" value={d?.messages.total ?? "—"}
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>} />
+          <StatCard label="Memories" value={d?.memories.total ?? "—"}
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 3v18M16 3v18"/></svg>} />
+          <StatCard label="Journal entries" value={d?.journals.total ?? "—"}
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>} />
+          <StatCard label="Open bugs" value={d?.bugs.open ?? "—"} accent="rose"
+            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M12 8a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M4 12h4M16 12h4"/></svg>} />
         </div>
       </section>
     </div>
@@ -815,8 +860,8 @@ function BugsPanel() {
               }}
               className={`rounded-full px-3 py-1 text-[10px] font-semibold transition ${
                 statusFilter === s
-                  ? "es-btn-brand text-white"
-                  : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
+                  ? "bg-[var(--es-accent)] text-white"
+                  : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)] hover:text-[var(--es-text)]"
               }`}
             >
               {s || "ALL"}
@@ -842,7 +887,7 @@ function BugsPanel() {
               errorTypeFilter === t
                 ? t
                   ? errorTypeBadge(t) + " opacity-100"
-                  : "es-btn-brand border-transparent text-white"
+                  : "bg-[var(--es-accent)] border-transparent text-white"
                 : "border-[var(--es-border)] bg-white/5 text-[var(--es-text-muted)] hover:border-[var(--es-border-accent)]"
             }`}
           >
@@ -1124,7 +1169,7 @@ function SignalsPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-[var(--es-text-muted)]">Window:</span>
+        <span className="text-xs font-medium text-[var(--es-text-muted)]">Time window:</span>
         {[1, 3, 7, 14, 30].map((n) => (
           <button
             key={n}
@@ -1132,8 +1177,8 @@ function SignalsPanel() {
             onClick={() => setDays(n)}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               days === n
-                ? "es-btn-brand text-white"
-                : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
+                ? "bg-[var(--es-accent)] text-white shadow-sm"
+                : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)] hover:text-[var(--es-text)]"
             }`}
           >
             {n}d
@@ -1146,7 +1191,7 @@ function SignalsPanel() {
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
             Window
           </p>
-          <p className="es-text-gradient mt-1 text-2xl font-semibold">
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--es-accent)]">
             {sum.data?.windowDays ?? days}d
           </p>
         </div>
@@ -1195,12 +1240,8 @@ function SignalsPanel() {
                   </span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/5">
                     <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${pct}%`,
-                        background:
-                          "linear-gradient(90deg, var(--es-brand-2), var(--es-brand-3))",
-                      }}
+                      className="h-full rounded-full bg-[var(--es-accent)] transition-all"
+                      style={{ width: `${pct}%` }}
                     />
                   </div>
                   <span className="w-12 shrink-0 text-right tabular-nums text-[var(--es-text)]">

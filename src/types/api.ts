@@ -499,6 +499,7 @@ export type SettingsOverview = {
     displayName: string | null;
     username: string | null;
     bio: string | null;
+    photoURL?: string | null;
   };
   preferences: {
     userId: string;

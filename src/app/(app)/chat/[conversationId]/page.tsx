@@ -8,6 +8,7 @@ import { ChatFirstReplyFeedback } from "@/components/chat-first-reply-feedback";
 import { CrisisComposerHint } from "@/components/crisis-composer-hint";
 import { PersonaFeedbackWidget } from "@/components/persona-feedback-widget";
 import { apiJson, friendlyApiError } from "@/lib/api";
+import { uploadFile } from "@/lib/file-upload";
 import { composerMayNeedCrisisResources } from "@/lib/crisis-keywords";
 import { track } from "@/lib/analytics";
 import { getSessionStorage } from "@/lib/browser-storage";
@@ -47,6 +48,17 @@ function IconPaperclip({ className }: { className?: string }) {
       aria-hidden
     >
       <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.2-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
+    </svg>
+  );
+}
+
+function IconMic({ className, active }: { className?: string; active?: boolean }) {
+  return (
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0" />
+      <line x1="12" y1="19" x2="12" y2="22" />
+      <line x1="9" y1="22" x2="15" y2="22" />
     </svg>
   );
 }
@@ -327,6 +339,13 @@ export default function ChatPage() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   // Tracks hasMore from the most-recently-fetched older page so the button hides correctly.
   const [olderHasMore, setOlderHasMore] = useState(false);
+  // Voice input
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  // File attachment
+  const [attachBusy, setAttachBusy] = useState(false);
+  const [attachError, setAttachError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     draftRef.current = draft;
@@ -544,6 +563,62 @@ export default function ChatPage() {
     ta.style.height = "auto";
     ta.style.height = `${Math.min(ta.scrollHeight, 192)}px`;
   }, [draft]);
+
+  // ── Voice input ────────────────────────────────────────────────────
+  function toggleVoice() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SR = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+    if (!SR) {
+      setSendError("Voice input requires Chrome or Edge.");
+      return;
+    }
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const r = new SR() as any;
+    r.continuous = true;
+    r.interimResults = true;
+    r.lang = "en-US";
+    let finalText = draft;
+    r.onresult = (e: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) { finalText += e.results[i][0].transcript + " "; }
+        else { interim += e.results[i][0].transcript; }
+      }
+      setDraft((finalText + interim).trim());
+    };
+    r.onend = () => { setIsListening(false); setDraft(finalText.trim()); };
+    r.onerror = () => { setIsListening(false); };
+    recognitionRef.current = r;
+    r.start();
+    setIsListening(true);
+  }
+
+  // ── File attachment ─────────────────────────────────────────────────
+  async function onAttach(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setAttachBusy(true);
+    setAttachError(null);
+    try {
+      const media = await uploadFile(f, f.type.startsWith("image/") ? "image" : "any");
+      const snippet = f.type.startsWith("image/")
+        ? `![${f.name}](${media.url})`
+        : `[📎 ${f.name}](${media.url})`;
+      setDraft((prev) => (prev ? `${prev}\n${snippet}` : snippet));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Upload failed";
+      setAttachError(msg);
+      setTimeout(() => setAttachError(null), 4000);
+    } finally {
+      setAttachBusy(false);
+    }
+  }
 
   function closeFeedback() {
     const ss = getSessionStorage();
@@ -935,16 +1010,34 @@ export default function ChatPage() {
           {sendError ? (
             <p className="mb-2 text-center text-xs text-rose-300">{sendError}</p>
           ) : null}
+          {attachError ? (
+            <p className="mb-1 text-center text-xs text-rose-300">{attachError}</p>
+          ) : null}
           <CrisisComposerHint visible={composerMayNeedCrisisResources(draft)} />
           <form
             onSubmit={onSend}
             className="es-card-strong flex items-end gap-2 rounded-2xl p-2"
           >
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,application/pdf,.doc,.docx,.txt"
+              className="hidden"
+              onChange={onAttach}
+              disabled={aiBusy || attachBusy}
+            />
+            {/* Attach button */}
             <button
               type="button"
-              title="Attachments (coming soon)"
-              className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--es-text-muted)] hover:bg-white/5 hover:text-[var(--es-text)]"
-              disabled={aiBusy}
+              title="Attach file"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={aiBusy || attachBusy}
+              className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                attachBusy
+                  ? "animate-pulse text-[var(--es-accent)]"
+                  : "text-[var(--es-text-muted)] hover:bg-white/5 hover:text-[var(--es-text)]"
+              }`}
             >
               <IconPaperclip />
             </button>
@@ -959,6 +1052,20 @@ export default function ChatPage() {
               maxLength={8000}
               disabled={aiBusy}
             />
+            {/* Voice input button */}
+            <button
+              type="button"
+              title={isListening ? "Stop listening" : "Voice input (Chrome)"}
+              onClick={toggleVoice}
+              disabled={aiBusy}
+              className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                isListening
+                  ? "animate-pulse bg-rose-500/20 text-rose-300"
+                  : "text-[var(--es-text-muted)] hover:bg-white/5 hover:text-[var(--es-text)]"
+              }`}
+            >
+              <IconMic active={isListening} />
+            </button>
             <button
               type="submit"
               disabled={aiBusy || !draft.trim()}

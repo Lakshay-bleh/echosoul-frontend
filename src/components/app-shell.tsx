@@ -1,11 +1,13 @@
 /**
- * Authenticated app chrome — clean sidebar rail with icons + labels.
- * Fixed left rail (w-64) on md+, sticky mobile header with scrollable nav chips.
+ * Authenticated app chrome — collapsible sidebar rail (w-64 ↔ w-[60px]).
+ * Collapse state persisted to localStorage. Fixed left rail on md+.
+ * Mobile: sticky header with scrollable nav chips.
  */
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { BehaviorBinder } from "@/components/behavior-binder";
 import { AppearancePatternOverlay } from "@/components/personalization/appearance-pattern-overlay";
 import { ConversationSidebar } from "@/components/ops/conversation-sidebar";
@@ -18,6 +20,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isChatRoute = pathname === "/chat" || pathname.startsWith("/chat/");
   const { wallpaperDashboardUrl, wallpaperChatUrl, appearanceOverlay, appearancePattern } =
     usePersonalization();
+
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("sidebar-collapsed") === "1";
+  });
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem("sidebar-collapsed", next ? "1" : "0"); } catch { /* ignore */ }
+  }
 
   const activeWallpaper =
     isChatRoute && wallpaperChatUrl ? wallpaperChatUrl : wallpaperDashboardUrl;
@@ -42,8 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="fixed inset-0 z-0"
         aria-hidden
         style={{
-          background:
-            "linear-gradient(160deg, #131118 0%, #0f0e13 50%, #111019 100%)",
+          background: "linear-gradient(160deg, #131118 0%, #0f0e13 50%, #111019 100%)",
         }}
       />
 
@@ -57,55 +69,123 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AppearancePatternOverlay pattern={appearancePattern} />
 
       {/* ── Desktop rail ── */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-64 flex-col border-r border-[var(--es-border)] bg-[var(--es-bg-2)]/80 backdrop-blur-xl md:flex">
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden h-screen flex-col border-r border-[var(--es-border)] bg-[var(--es-bg-2)]/80 backdrop-blur-xl transition-[width] duration-300 ease-in-out md:flex ${
+          collapsed ? "w-[60px]" : "w-64"
+        }`}
+      >
+        {/* Collapse toggle button */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="absolute -right-3 top-[72px] z-40 hidden md:flex h-6 w-6 items-center justify-center rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] text-[var(--es-text-muted)] shadow-sm transition hover:bg-[var(--es-bg-3)] hover:text-[var(--es-text)]"
+        >
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className={`transition-transform duration-300 ${collapsed ? "rotate-180" : "rotate-0"}`}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+
         {/* Logo */}
-        <div className="shrink-0 px-5 pb-4 pt-6">
-          <Link href="/dashboard" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--es-accent)] shadow-md shadow-[var(--es-accent)]/20">
+        <div className={`shrink-0 pb-4 pt-6 ${collapsed ? "px-[14px]" : "px-5"}`}>
+          <Link href="/dashboard" className={`flex items-center ${collapsed ? "justify-center" : "gap-2.5"}`}>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--es-accent)] shadow-md shadow-[var(--es-accent)]/20">
               <svg className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
               </svg>
             </div>
-            <span className="text-sm font-bold tracking-wide text-[var(--es-text)]">EchoSoul</span>
+            {!collapsed && (
+              <span className="whitespace-nowrap text-sm font-bold tracking-wide text-[var(--es-text)]">EchoSoul</span>
+            )}
           </Link>
         </div>
 
         {/* Nav */}
-        <nav className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pb-3">
-          <ConversationSidebar />
+        <nav className={`flex min-h-0 flex-1 flex-col overflow-hidden pb-3 ${collapsed ? "px-1.5" : "px-3"}`}>
+          {collapsed ? (
+            // Icon-only collapsed nav
+            <div className="flex flex-col items-center gap-1 pt-1">
+              {[
+                { href: "/dashboard", title: "Home", d: "M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" },
+                { href: "/chat", title: "Chat", d: "M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" },
+                { href: "/personas", title: "Personas", d: "M15.182 15.182a4.5 4.5 0 01-6.364 0M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
+                { href: "/memories", title: "Memories", d: "M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" },
+                { href: "/journal", title: "Journal", d: "M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" },
+                { href: "/settings", title: "Settings", d: "M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" },
+              ].map(({ href, title, d }) => {
+                const active = href === "/dashboard" ? pathname === "/dashboard" : pathname === href || pathname.startsWith(`${href}/`);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    title={title}
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                      active
+                        ? "bg-[var(--es-accent-soft)] text-[var(--es-accent-hover)]"
+                        : "text-[var(--es-text-muted)] hover:bg-white/5 hover:text-[var(--es-text-soft)]"
+                    }`}
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d={d} />
+                    </svg>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <ConversationSidebar />
+          )}
         </nav>
 
         {/* User section */}
-        <div className="shrink-0 border-t border-[var(--es-border)] px-4 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--es-accent)] text-[11px] font-bold text-white shadow-sm">
-              {initials}
+        <div className={`shrink-0 border-t border-[var(--es-border)] py-4 ${collapsed ? "px-[14px]" : "px-4"}`}>
+          {collapsed ? (
+            // Collapsed: just avatar centered
+            <div className="flex justify-center">
+              <div
+                title={displayName}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--es-accent)] text-[11px] font-bold text-white shadow-sm"
+              >
+                {initials}
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-[var(--es-text)]">{displayName}</p>
-              <p className="truncate text-[10px] text-[var(--es-text-muted)]">{user?.email ?? ""}</p>
-            </div>
-          </div>
-          <div className="mt-3 flex gap-2">
-            <Link
-              href="/pricing"
-              className="flex-1 rounded-full border border-[var(--es-border)] py-1.5 text-center text-[11px] font-medium text-[var(--es-text-muted)] transition hover:border-violet-500/40 hover:text-[var(--es-text-soft)]"
-            >
-              Plans
-            </Link>
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="flex-1 rounded-full border border-[var(--es-border)] py-1.5 text-center text-[11px] font-medium text-[var(--es-text-muted)] transition hover:border-rose-500/40 hover:text-rose-300"
-            >
-              Sign out
-            </button>
-          </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--es-accent)] text-[11px] font-bold text-white shadow-sm">
+                  {initials}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-[var(--es-text)]">{displayName}</p>
+                  <p className="truncate text-[10px] text-[var(--es-text-muted)]">{user?.email ?? ""}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Link
+                  href="/pricing"
+                  className="flex-1 rounded-full border border-[var(--es-border)] py-1.5 text-center text-[11px] font-medium text-[var(--es-text-muted)] transition hover:border-[var(--es-accent-border)] hover:text-[var(--es-text-soft)]"
+                >
+                  Plans
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="flex-1 rounded-full border border-[var(--es-border)] py-1.5 text-center text-[11px] font-medium text-[var(--es-text-muted)] transition hover:border-rose-500/40 hover:text-rose-300"
+                >
+                  Sign out
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </aside>
 
       {/* ── Content ── */}
-      <div className="relative z-10 flex min-h-screen min-w-0 flex-col md:pl-64">
+      <div
+        className={`relative z-10 flex min-h-screen min-w-0 flex-col transition-[padding] duration-300 ease-in-out ${
+          collapsed ? "md:pl-[60px]" : "md:pl-64"
+        }`}
+      >
         {/* Mobile header */}
         <header className="sticky top-0 z-20 border-b border-[var(--es-border)] bg-[var(--es-bg-2)]/90 backdrop-blur-md md:hidden">
           <div className="flex items-center justify-between gap-2 px-4 py-3">

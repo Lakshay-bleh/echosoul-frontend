@@ -70,6 +70,16 @@ const inputCls =
   "w-full rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-5 py-3 text-sm text-[var(--es-text)] outline-none focus:border-violet-500/60 focus:ring-2 focus:ring-violet-500/20 transition";
 
 
+function isValidImageUrl(url: string): boolean {
+  if (!url.trim()) return true; // empty is OK (means "clear")
+  try {
+    const u = new URL(url.trim());
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 function WallpaperPicker({
   value,
   onChange,
@@ -81,22 +91,55 @@ function WallpaperPicker({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [urlDraft, setUrlDraft] = useState(value);
+
+  // Keep local url draft in sync when parent value changes (e.g. on first load)
+  const [synced, setSynced] = useState(false);
+  if (!synced && value !== urlDraft) {
+    setUrlDraft(value);
+    setSynced(true);
+  }
+
+  function handleUrlInput(raw: string) {
+    setUrlDraft(raw);
+    if (!raw.trim()) {
+      setError(null);
+      onChange("");
+      return;
+    }
+    if (!isValidImageUrl(raw)) {
+      setError("URL must start with https:// or http://");
+      return;
+    }
+    setError(null);
+    onChange(raw.trim());
+  }
+
   return (
     <div className="space-y-3">
-      {value ? (
+      {value && isValidImageUrl(value) ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={value}
           alt="Wallpaper preview"
           className="h-28 w-full rounded-2xl border border-[var(--es-border)] object-cover"
+          onError={() => setError("Could not load image from that URL.")}
         />
       ) : (
         <div className="grid h-28 w-full place-items-center rounded-2xl border border-dashed border-[var(--es-border)] bg-[var(--es-bg-2)] text-xs text-[var(--es-text-soft)]">
           No image selected
         </div>
       )}
+      {/* Manual URL input */}
+      <input
+        type="url"
+        value={urlDraft}
+        onChange={(e) => handleUrlInput(e.target.value)}
+        placeholder="https://example.com/image.jpg"
+        className="w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-2.5 text-sm text-[var(--es-text)] outline-none transition placeholder:text-[var(--es-text-faint)] focus:border-[var(--es-border-accent)]"
+      />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-2 text-sm text-[var(--es-text-soft)] transition hover:border-violet-500/40">
+        <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-2 text-sm text-[var(--es-text-soft)] transition hover:border-[var(--es-accent-border)]">
           <input
             type="file"
             accept="image/*"
@@ -110,6 +153,8 @@ function WallpaperPicker({
               setBusy(true);
               try {
                 const m = await uploadFile(f, "image");
+                if (!isValidImageUrl(m.url)) { setError("Uploaded URL is not http/https."); return; }
+                setUrlDraft(m.url);
                 onChange(m.url);
                 if (saveOnUpload) await saveOnUpload(m.url);
               } catch (err) {
@@ -124,8 +169,8 @@ function WallpaperPicker({
         {value ? (
           <button
             type="button"
-            onClick={() => onChange("")}
-            className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
+            onClick={() => { onChange(""); setUrlDraft(""); setError(null); }}
+            className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-[var(--es-accent-border)]"
           >
             Clear
           </button>
@@ -174,6 +219,9 @@ export default function SettingsPage() {
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [profileUsername, setProfileUsername] = useState("");
   const [profileBio, setProfileBio] = useState("");
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState("");
+  const [photoUploadBusy, setPhotoUploadBusy] = useState(false);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
   const [appearanceOverlay, setAppearanceOverlay] = useState(52);
   const [appearancePattern, setAppearancePattern] = useState<string>("none");
   const [wallpaperDashDraft, setWallpaperDashDraft] = useState("");
@@ -198,7 +246,9 @@ export default function SettingsPage() {
     setProfileDisplayName(data.profile.displayName ?? "");
     setProfileUsername(data.profile.username ?? "");
     setProfileBio(data.profile.bio ?? "");
-  }, [data?.profile]);
+    // Prefer the value from the backend profile; fall back to Firebase photoURL
+    setProfilePhotoUrl(data.profile.photoURL ?? user?.photoURL ?? "");
+  }, [data?.profile, user?.photoURL]);
   useEffect(() => {
     const p = data?.preferences;
     if (!p) return;
@@ -218,11 +268,32 @@ export default function SettingsPage() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["settings", uid] }),
   });
   const profileMut = useMutation({
-    mutationFn: (body: { displayName?: string; username?: string; bio?: string }) =>
-      apiJson<{ id: string; displayName: string | null; username: string | null; bio: string | null }>(
+    mutationFn: async (body: { displayName?: string; username?: string; bio?: string; photoURL?: string }) => {
+      // 1. Update backend user record
+      const result = await apiJson<{ id: string; displayName: string | null; username: string | null; bio: string | null }>(
         "/users/me",
         { method: "PATCH", body: JSON.stringify(body) },
-      ),
+      );
+      // 2. Mirror displayName + photoURL onto Firebase Auth profile so it shows everywhere
+      if (body.displayName !== undefined || body.photoURL !== undefined) {
+        try {
+          const [{ updateProfile, getAuth }, { getFirebaseApp }] = await Promise.all([
+            import("firebase/auth"),
+            import("@/lib/firebase"),
+          ]);
+          const auth = getAuth(getFirebaseApp());
+          if (auth.currentUser) {
+            await updateProfile(auth.currentUser, {
+              ...(body.displayName !== undefined && { displayName: body.displayName }),
+              ...(body.photoURL !== undefined && { photoURL: body.photoURL || null }),
+            });
+          }
+        } catch {
+          // Firebase update failure is non-fatal; backend is source of truth
+        }
+      }
+      return result;
+    },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["settings", uid] }),
   });
 
@@ -253,7 +324,7 @@ export default function SettingsPage() {
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
             Account
           </p>
-          <h1 className="es-text-gradient mt-2 text-3xl font-bold tracking-tight">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--es-text)]">
             Settings
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--es-text-soft)]">
@@ -294,8 +365,72 @@ export default function SettingsPage() {
         {data ? (
           <>
             {/* Profile */}
-            <SectionCard id="profile" title="Profile" hint="Email comes from your sign-in provider.">
-              <div className="space-y-4">
+            <SectionCard id="profile" title="Profile" hint="Email comes from your sign-in provider and cannot be changed here.">
+              <div className="space-y-5">
+                {/* Avatar row */}
+                <div className="flex items-center gap-4">
+                  <div className="relative h-16 w-16 shrink-0">
+                    {profilePhotoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profilePhotoUrl}
+                        alt="Profile photo"
+                        className="h-full w-full rounded-full border border-[var(--es-border)] object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center rounded-full border border-[var(--es-border)] bg-[var(--es-accent)]/15 text-xl font-semibold text-[var(--es-accent)]">
+                        {(profileDisplayName || data.profile.email || "?")[0]?.toUpperCase()}
+                      </div>
+                    )}
+                    {photoUploadBusy && (
+                      <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50">
+                        <svg className="h-5 w-5 animate-spin text-white" viewBox="0 0 24 24" fill="none">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3"/>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 100 16v-4l-3 3 3 3v-4a8 8 0 01-8-8z"/>
+                        </svg>
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-2 text-sm text-[var(--es-text-soft)] transition hover:border-[var(--es-border-accent)] hover:text-[var(--es-text)]">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={photoUploadBusy}
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!f) return;
+                          setPhotoUploadBusy(true);
+                          setPhotoUploadError(null);
+                          try {
+                            const media = await uploadFile(f, "image");
+                            setProfilePhotoUrl(media.url);
+                          } catch (err) {
+                            setPhotoUploadError(err instanceof Error ? err.message : "Upload failed");
+                          } finally {
+                            setPhotoUploadBusy(false);
+                          }
+                        }}
+                      />
+                      {photoUploadBusy ? "Uploading…" : "Change photo"}
+                    </label>
+                    {profilePhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setProfilePhotoUrl("")}
+                        className="mt-1.5 block text-xs text-[var(--es-text-muted)] transition hover:text-[var(--es-text-soft)]"
+                      >
+                        Remove photo
+                      </button>
+                    )}
+                    {photoUploadError && (
+                      <p className="mt-1.5 text-xs text-rose-300">{photoUploadError}</p>
+                    )}
+                  </div>
+                </div>
+
                 <p className="text-sm text-[var(--es-text-soft)]">
                   Email{" "}
                   <span className="font-medium text-[var(--es-text)]">{data.profile.email ?? "—"}</span>
@@ -334,12 +469,16 @@ export default function SettingsPage() {
                         displayName: profileDisplayName,
                         username: profileUsername,
                         bio: profileBio,
+                        photoURL: profilePhotoUrl,
                       })
                     }
                     className="rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
                   >
                     {profileMut.isPending ? "Saving…" : "Save profile"}
                   </button>
+                  {profileMut.isSuccess && !profileMut.isPending && (
+                    <p className="text-xs text-emerald-400">Saved!</p>
+                  )}
                   {profileMut.isError ? (
                     <p className="text-xs text-amber-200/95">
                       {profileMut.error instanceof Error
@@ -438,12 +577,15 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     disabled={saveMut.isPending}
-                    onClick={() =>
-                      void saveMut.mutateAsync({
-                        wallpaperDashboardUrl: wallpaperDashDraft.trim(),
-                        wallpaperChatUrl: wallpaperChatDraft.trim(),
-                      })
-                    }
+                    onClick={() => {
+                      const dash = wallpaperDashDraft.trim();
+                      const chat = wallpaperChatDraft.trim();
+                      if ((dash && !isValidImageUrl(dash)) || (chat && !isValidImageUrl(chat))) {
+                        alert("Wallpaper URLs must start with https:// or http://");
+                        return;
+                      }
+                      void saveMut.mutateAsync({ wallpaperDashboardUrl: dash, wallpaperChatUrl: chat });
+                    }}
                     className="rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
                   >
                     Save wallpapers
