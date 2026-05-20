@@ -1,10 +1,21 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnalyticsRuntime } from "@/components/analytics-runtime";
 import { AuthProvider } from "@/contexts/auth-context";
 import { RbacProvider } from "@/contexts/rbac-context";
+import { ErrorBoundary } from "@/components/error-boundary";
+import { BugReportButton } from "@/components/bug-report-button";
+import { attachGlobalListeners } from "@/lib/error-reporter";
+
+/** Attaches window.onerror + unhandledrejection listeners once at startup. */
+function GlobalMonitoring() {
+  useEffect(() => {
+    attachGlobalListeners();
+  }, []);
+  return null;
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -20,9 +31,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       <AuthProvider>
         <RbacProvider>
-          <AnalyticsRuntime>{children}</AnalyticsRuntime>
+          <AnalyticsRuntime>
+            <ErrorBoundary>
+              <GlobalMonitoring />
+              {children}
+            </ErrorBoundary>
+          </AnalyticsRuntime>
         </RbacProvider>
       </AuthProvider>
+      <BugReportButton />
     </QueryClientProvider>
   );
 }

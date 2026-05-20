@@ -693,21 +693,88 @@ function UsersPanel({
 
 /* ─────────────────────────── Bugs ──────────────────────────────── */
 
+const ERROR_TYPE_OPTS = [
+  "USER_REPORT",
+  "CRASH",
+  "API_ERROR",
+  "UPLOAD_FAIL",
+  "AUTH_FAIL",
+  "CHAT_FAIL",
+  "UNHANDLED_REJECTION",
+  "BACKEND_ERROR",
+] as const;
+
+type ErrorTypeKey = (typeof ERROR_TYPE_OPTS)[number];
+
+function errorTypeBadge(type: string) {
+  switch (type) {
+    case "CRASH":
+      return "border-rose-400/40 bg-rose-500/15 text-rose-200";
+    case "BACKEND_ERROR":
+      return "border-red-400/40 bg-red-600/15 text-red-200";
+    case "API_ERROR":
+      return "border-orange-400/40 bg-orange-500/15 text-orange-200";
+    case "AUTH_FAIL":
+      return "border-amber-400/40 bg-amber-500/15 text-amber-200";
+    case "CHAT_FAIL":
+      return "border-sky-400/40 bg-sky-500/15 text-sky-200";
+    case "UPLOAD_FAIL":
+      return "border-violet-400/40 bg-violet-500/15 text-violet-200";
+    case "UNHANDLED_REJECTION":
+      return "border-pink-400/40 bg-pink-500/15 text-pink-200";
+    default:
+      return "border-[var(--es-border)] bg-white/5 text-[var(--es-text-muted)]";
+  }
+}
+
+function BugMetadata({ meta }: { meta: Record<string, unknown> }) {
+  const [open, setOpen] = useState(false);
+  const keys = Object.keys(meta);
+  if (keys.length === 0) return null;
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1 text-[10px] text-[var(--es-text-muted)] hover:text-[var(--es-text-soft)]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          className={`h-3 w-3 transition-transform ${open ? "rotate-90" : ""}`}
+        >
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+        {open ? "Hide" : "Show"} metadata ({keys.length} keys)
+      </button>
+      {open ? (
+        <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-white/[0.04] px-3 py-2 text-[10px] leading-relaxed text-[var(--es-text-soft)]">
+          {JSON.stringify(meta, null, 2)}
+        </pre>
+      ) : null}
+    </div>
+  );
+}
+
 function BugsPanel() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<"" | BugReport["status"]>(
     "",
   );
+  const [errorTypeFilter, setErrorTypeFilter] = useState<"" | ErrorTypeKey>("");
   const [page, setPage] = useState(1);
   const limit = 30;
 
   const params = useMemo(() => {
     const sp = new URLSearchParams();
     if (statusFilter) sp.set("status", statusFilter);
+    if (errorTypeFilter) sp.set("errorType", errorTypeFilter);
     sp.set("page", String(page));
     sp.set("limit", String(limit));
     return sp.toString();
-  }, [statusFilter, page]);
+  }, [statusFilter, errorTypeFilter, page]);
 
   const list = useQuery({
     queryKey: ["admin-bugs", params],
@@ -735,8 +802,9 @@ function BugsPanel() {
 
   return (
     <div className="space-y-4">
+      {/* Status filter */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1.5 flex-wrap">
+        <div className="flex flex-wrap gap-1.5">
           {(["", ...STATUS_OPTS] as const).map((s) => (
             <button
               key={s || "all"}
@@ -760,6 +828,29 @@ function BugsPanel() {
         </span>
       </div>
 
+      {/* Error-type filter */}
+      <div className="flex flex-wrap gap-1.5">
+        {(["", ...ERROR_TYPE_OPTS] as const).map((t) => (
+          <button
+            key={t || "any"}
+            type="button"
+            onClick={() => {
+              setErrorTypeFilter(t as "" | ErrorTypeKey);
+              setPage(1);
+            }}
+            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition ${
+              errorTypeFilter === t
+                ? t
+                  ? errorTypeBadge(t) + " opacity-100"
+                  : "es-btn-brand border-transparent text-white"
+                : "border-[var(--es-border)] bg-white/5 text-[var(--es-text-muted)] hover:border-[var(--es-border-accent)]"
+            }`}
+          >
+            {t || "ANY TYPE"}
+          </button>
+        ))}
+      </div>
+
       {list.isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -770,7 +861,8 @@ function BugsPanel() {
 
       {list.data?.items.length === 0 ? (
         <div className="es-card rounded-2xl p-8 text-center text-sm text-[var(--es-text-muted)]">
-          No bug reports {statusFilter ? `with status ${statusFilter}` : "yet"}.
+          No bug reports{statusFilter ? ` with status ${statusFilter}` : ""}
+          {errorTypeFilter ? ` of type ${errorTypeFilter}` : ""}.
         </div>
       ) : null}
 
@@ -779,35 +871,69 @@ function BugsPanel() {
           <li key={b.id} className="es-card-strong rounded-2xl p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                {/* Badge row */}
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${statusColor(b.status)}`}
                   >
                     {b.status}
                   </span>
-                  <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[var(--es-text-muted)]">
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${errorTypeBadge(b.errorType ?? "USER_REPORT")}`}
+                  >
+                    {b.errorType ?? "USER_REPORT"}
+                  </span>
+                  <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] text-[var(--es-text-muted)]">
                     {b.severity}
                   </span>
+                  {(b.occurrenceCount ?? 1) > 1 ? (
+                    <span className="rounded-full border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+                      ×{b.occurrenceCount}
+                    </span>
+                  ) : null}
                   {b.page ? (
-                    <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[var(--es-text-muted)]">
+                    <span className="rounded-full border border-[var(--es-border)] bg-white/5 px-2 py-0.5 text-[10px] font-mono text-[var(--es-text-muted)]">
                       {b.page}
                     </span>
                   ) : null}
-                  <span className="text-[var(--es-text-muted)]">
+                  <span className="text-[10px] text-[var(--es-text-muted)]">
                     {new Date(b.createdAt).toLocaleString()}
                   </span>
+                  {b.lastSeenAt && b.lastSeenAt !== b.createdAt ? (
+                    <span className="text-[10px] text-[var(--es-text-muted)]">
+                      · last seen {new Date(b.lastSeenAt).toLocaleString()}
+                    </span>
+                  ) : null}
                 </div>
+
+                {/* Title / body */}
                 <h3 className="mt-1.5 text-sm font-semibold text-[var(--es-text)]">
                   {b.title || b.body.split("\n")[0].slice(0, 120)}
                 </h3>
                 <p className="mt-0.5 text-[11px] text-[var(--es-text-muted)]">
-                  {b.user?.email ?? b.user?.displayName ?? b.userId}
+                  {b.user?.email ?? b.user?.displayName ?? b.userId ?? "anonymous"}
                 </p>
                 {b.body && b.title ? (
                   <pre className="mt-2 max-h-24 overflow-hidden whitespace-pre-wrap text-xs leading-relaxed text-[var(--es-text-soft)]">
                     {b.body}
                   </pre>
                 ) : null}
+
+                {/* Stack trace (collapsed) */}
+                {b.stackTrace ? (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-[10px] text-[var(--es-text-muted)] hover:text-[var(--es-text-soft)]">
+                      Stack trace
+                    </summary>
+                    <pre className="mt-1 max-h-40 overflow-auto rounded-lg bg-white/[0.04] px-3 py-2 text-[10px] leading-relaxed text-rose-300/80">
+                      {b.stackTrace.slice(0, 3000)}
+                    </pre>
+                  </details>
+                ) : null}
+
+                {/* Metadata (collapsed) */}
+                {b.metadata ? <BugMetadata meta={b.metadata} /> : null}
+
                 {b.resolvedAt ? (
                   <p className="mt-1 text-[10px] text-[var(--es-text-muted)]">
                     Resolved {new Date(b.resolvedAt).toLocaleString()} by{" "}
@@ -815,6 +941,8 @@ function BugsPanel() {
                   </p>
                 ) : null}
               </div>
+
+              {/* Status selector */}
               <select
                 value={b.status}
                 disabled={update.isPending}
