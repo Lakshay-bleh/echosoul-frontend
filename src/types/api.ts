@@ -547,6 +547,7 @@ export type AdminUser = {
   username: string | null;
   role: "USER" | "MODERATOR" | "ADMIN" | "SUPERADMIN";
   isEmailVerified: boolean;
+  deletedAt: string | null;
   createdAt: string;
   _count: {
     personas: number;
@@ -564,11 +565,17 @@ export type PaginatedAdminUsers = {
 };
 export type BugReport = {
   id: string;
-  userId: string;
+  userId: string | null;
   page: string | null;
   severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
   title: string | null;
   body: string;
+  errorType: string;
+  occurrenceCount: number;
+  lastSeenAt: string;
+  stackTrace: string | null;
+  metadata: Record<string, unknown> | null;
+  fingerprint: string | null;
   status: "OPEN" | "TRIAGED" | "IN_PROGRESS" | "FIXED" | "WONT_FIX";
   userAgent: string | null;
   createdAt: string;

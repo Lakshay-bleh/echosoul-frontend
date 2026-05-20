@@ -217,6 +217,12 @@ export async function apiJson<T>(
       if (text) msg = text.slice(0, 400);
     }
     if (res.status === 401) {
+      // Persistent 401 after token-refresh — report as auth failure.
+      void import("./error-reporter")
+        .then(({ reportAuthError }) =>
+          reportAuthError(new Error(msg || "Unauthorized")),
+        )
+        .catch(() => {});
       throw new Error(
         `${msg || "Unauthorized."} Sign in again, or align Firebase: the service account in ai/.env must be the same Firebase project as NEXT_PUBLIC_* in ai-web/.env.`,
       );
@@ -229,6 +235,12 @@ export async function apiJson<T>(
       const hint =
         " No Nest route matched on the server that handled this request — usually an outdated or different API process (not this repo’s current `ai/` build). Restart Nest from `ai/` (PORT=3000), confirm `AI_DEV_API_ORIGIN` / `NEXT_PUBLIC_API_URL` point at that same process, and `curl -s http://localhost:3000/v1/health` from the machine running Next. If DISABLE_V1_REWRITE=1, set NEXT_PUBLIC_API_URL to your API base including /v1.";
       throw new ApiHttpError(res.status, `${msg}${hint}`);
+    }
+    // Report 5xx errors automatically (fire-and-forget, deduplicated).
+    if (res.status >= 500) {
+      void import("./error-reporter")
+        .then(({ reportApiError }) => reportApiError(path, res.status, msg))
+        .catch(() => {});
     }
     throw new ApiHttpError(res.status, msg || `Request failed (${res.status})`);
   }
