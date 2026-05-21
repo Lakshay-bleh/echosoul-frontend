@@ -601,11 +601,50 @@ export default function ChatPage() {
   }, [draft]);
 
   // ── Voice input ────────────────────────────────────────────────────
+  type SpeechRecognitionAlternative = {
+    transcript: string;
+  };
+
+  interface SpeechRecognitionResult {
+    readonly isFinal: boolean;
+    readonly length: number;
+    item(index: number): SpeechRecognitionAlternative | null;
+    [index: number]: SpeechRecognitionAlternative;
+  }
+
+  interface SpeechRecognitionResultList {
+    readonly length: number;
+    item(index: number): SpeechRecognitionResult | null;
+    [index: number]: SpeechRecognitionResult;
+  }
+
+  interface SpeechRecognitionEvent {
+    readonly resultIndex: number;
+    readonly results: SpeechRecognitionResultList;
+  }
+
+  interface SpeechRecognition {
+    continuous: boolean;
+    interimResults: boolean;
+    lang: string;
+    onresult: ((event: SpeechRecognitionEvent) => void) | null;
+    onend: (() => void) | null;
+    onerror: (() => void) | null;
+    start(): void;
+    stop(): void;
+  }
+
+  type SpeechRecognitionConstructor = {
+    new (): SpeechRecognition;
+    prototype: SpeechRecognition;
+  };
+
   function toggleVoice() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const SR =
-      (window as any).SpeechRecognition ??
-      (window as any).webkitSpeechRecognition;
+    const win = window as Window & {
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+      SpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    const SR = win.SpeechRecognition ?? win.webkitSpeechRecognition;
     if (!SR) {
       setSendError("Voice input requires Chrome or Edge.");
       return;
@@ -615,20 +654,20 @@ export default function ChatPage() {
       setIsListening(false);
       return;
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const r = new SR() as any;
+    const r = new SR();
     r.continuous = true;
     r.interimResults = true;
     r.lang = "en-US";
     let finalText = draft;
-    r.onresult = (e: any) => {
-      // eslint-disable-line @typescript-eslint/no-explicit-any
+    r.onresult = (e: SpeechRecognitionEvent) => {
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) {
-          finalText += e.results[i][0].transcript + " ";
+        const result = e.results[i];
+        const transcript = result[0]?.transcript ?? "";
+        if (result.isFinal) {
+          finalText += transcript + " ";
         } else {
-          interim += e.results[i][0].transcript;
+          interim += transcript;
         }
       }
       setDraft((finalText + interim).trim());
