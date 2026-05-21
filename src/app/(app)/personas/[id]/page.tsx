@@ -95,7 +95,7 @@ export default function PersonaHubPage() {
   if (personaQuery.isError) {
     return (
       <div className="space-y-3">
-        <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">← Personas</Link>
+        <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">← Personas</Link>
         <p className="text-sm text-rose-200">
           {personaQuery.error instanceof Error ? personaQuery.error.message : "Could not load persona."}
         </p>
@@ -117,7 +117,7 @@ export default function PersonaHubPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-12">
-      <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+      <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">
         ← Personas
       </Link>
 

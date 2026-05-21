@@ -505,7 +505,7 @@ function DashboardContent() {
                 <button
                   type="button"
                   onClick={() => void connectionMapQuery.refetch()}
-                  className="text-[10px] font-medium text-[var(--es-text-soft)] underline-offset-2 hover:text-rose-200 hover:underline"
+                  className="text-[10px] font-medium text-[var(--es-text-soft)] underline-offset-2 hover:text-[var(--es-accent)] hover:underline"
                 >
                   Refresh map
                 </button>
@@ -569,7 +569,7 @@ function DashboardContent() {
                   <button
                     type="button"
                     onClick={() => void heatmapQuery.refetch()}
-                    className="text-[10px] font-medium text-[var(--es-text-soft)] underline-offset-2 hover:text-rose-200 hover:underline"
+                    className="text-[10px] font-medium text-[var(--es-text-soft)] underline-offset-2 hover:text-[var(--es-accent)] hover:underline"
                   >
                     Refresh heatmap
                   </button>

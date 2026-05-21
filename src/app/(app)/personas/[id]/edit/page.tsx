@@ -371,7 +371,7 @@ export default function EditPersonaPage() {
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+          <Link href="/personas" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">
             ← Personas
           </Link>
           <p className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">

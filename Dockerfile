@@ -4,12 +4,12 @@ WORKDIR /app
 # ── deps ──────────────────────────────────────────────────────────────────
 FROM base AS deps
 COPY package*.json ./
-RUN npm ci --ignore-scripts
+RUN npm install --ignore-scripts
 
 # ── build ─────────────────────────────────────────────────────────────────
 FROM base AS builder
 COPY package*.json ./
-RUN npm ci --ignore-scripts
+RUN npm install --ignore-scripts
 COPY . .
 # Build with a placeholder API URL; runtime env overrides it.
 ENV NEXT_TELEMETRY_DISABLED=1

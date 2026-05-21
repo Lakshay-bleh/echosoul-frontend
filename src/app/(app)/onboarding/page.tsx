@@ -11,7 +11,7 @@ export default function OnboardingPage() {
       <header>
         <Link
           href="/personas/new"
-          className="text-xs text-slate-500 hover:text-rose-300 hover:underline"
+          className="text-xs text-slate-500 hover:text-[var(--es-accent)] hover:underline"
         >
           Skip to create persona →
         </Link>

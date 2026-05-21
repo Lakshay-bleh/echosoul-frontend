@@ -85,7 +85,7 @@ export default function NewJournalPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
       <header>
-        <Link href="/journal" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+        <Link href="/journal" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">
           ← Journal
         </Link>
         <p className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">

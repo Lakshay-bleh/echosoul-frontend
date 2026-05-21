@@ -520,7 +520,7 @@ export function WellbeingSpace() {
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-12">
       <header>
-        <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">← Home</Link>
+        <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">← Home</Link>
         <p className="mt-3 text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">WELLBEING</p>
         <h1 className="es-text-gradient mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">A quiet room you can step into</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--es-text-soft)]">

@@ -258,7 +258,7 @@ function MemoryDetailPage() {
 
   return (
     <div className="space-y-8 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
-      <Link href="/memories" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+      <Link href="/memories" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">
         ← Memories
       </Link>
 

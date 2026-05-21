@@ -115,7 +115,7 @@ function NewMemoryForm() {
               ? `/memories?personaId=${encodeURIComponent(prefillPersonaId)}`
               : "/memories"
           }
-          className="text-xs text-[var(--es-text-muted)] hover:text-rose-300"
+          className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]"
         >
           ← Back to memories
         </Link>

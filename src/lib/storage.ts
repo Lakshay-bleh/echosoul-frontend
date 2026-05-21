@@ -41,8 +41,10 @@ export async function uploadToStorage(
   const resourceType = file.type.startsWith("video/")
     ? "video"
     : file.type.startsWith("audio/")
-    ? "video"  // Cloudinary uses "video" resource_type for audio too
-    : "image";
+      ? "video" // Cloudinary uses "video" resource_type for audio too
+      : file.type.startsWith("image/")
+        ? "image"
+        : "raw"; // Use raw uploads for documents and other non-image assets
 
   const form = new FormData();
   form.append("file", file);

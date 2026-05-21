@@ -1,8 +1,8 @@
 /**
- * Generic file uploader. Uploads to Firebase Storage → gets an https:// URL →
+ * Generic file uploader. Uploads to Cloudinary storage → gets an https:// URL →
  * creates a Media DB record via POST /v1/media/complete.
  *
- * Returns the saved Media row (including the public Firebase Storage URL).
+ * Returns the saved Media row (including the public Cloudinary URL).
  * Used by settings (wallpapers), community composer, personas, and anywhere
  * a "pick a file from your PC → URL" transformation is needed.
  *

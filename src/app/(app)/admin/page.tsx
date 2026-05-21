@@ -165,14 +165,28 @@ function AdminConsole() {
           href="/dashboard"
           className="inline-flex items-center gap-1 text-xs text-[var(--es-text-muted)] transition hover:text-[var(--es-accent)]"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-3 w-3"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            className="h-3 w-3"
+          >
+            <path d="M19 12H5M12 5l-7 7 7 7" />
+          </svg>
           Back to app
         </Link>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--es-border)] bg-[var(--es-accent)]/10">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5 text-[var(--es-accent)]">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-5 w-5 text-[var(--es-accent)]"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
             </div>
             <div>
@@ -221,7 +235,13 @@ function AdminConsole() {
                     : "text-[var(--es-text-soft)] hover:bg-white/5 hover:text-[var(--es-text)]"
                 }`}
               >
-                <span className={panel === n.key ? "text-[var(--es-accent)]" : "text-[var(--es-text-muted)]"}>
+                <span
+                  className={
+                    panel === n.key
+                      ? "text-[var(--es-accent)]"
+                      : "text-[var(--es-text-muted)]"
+                  }
+                >
                   {n.icon}
                 </span>
                 {n.label}
@@ -289,7 +309,9 @@ function StatCard({
     sky: "text-sky-400 bg-sky-500/10 border-sky-400/20",
     rose: "text-rose-400 bg-rose-500/10 border-rose-400/20",
   };
-  const iconClass = accent ? accentMap[accent] : "text-[var(--es-accent)] bg-[var(--es-accent)]/10 border-[var(--es-accent)]/20";
+  const iconClass = accent
+    ? accentMap[accent]
+    : "text-[var(--es-accent)] bg-[var(--es-accent)]/10 border-[var(--es-accent)]/20";
   return (
     <div className="es-card-strong rounded-2xl p-4 transition hover:border-[var(--es-border-accent)]">
       <div className="mb-2 flex items-center justify-between">
@@ -297,7 +319,9 @@ function StatCard({
           {label}
         </p>
         {icon && (
-          <div className={`flex h-7 w-7 items-center justify-center rounded-lg border ${iconClass}`}>
+          <div
+            className={`flex h-7 w-7 items-center justify-center rounded-lg border ${iconClass}`}
+          >
             {icon}
           </div>
         )}
@@ -335,47 +359,242 @@ function OverviewPanel() {
     <div className="space-y-8">
       <section>
         <div className="mb-4 flex items-center gap-2">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4 text-[var(--es-accent)]">
-            <circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            className="h-4 w-4 text-[var(--es-accent)]"
+          >
+            <circle cx="9" cy="7" r="4" />
+            <path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            <path d="M21 21v-2a4 4 0 0 0-3-3.85" />
           </svg>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Users</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+            Users
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3">
-          <StatCard label="Total users" value={d?.users.total ?? "—"} accent="violet"
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>} />
-          <StatCard label="Active (7d)" value={d?.activeUsersWeek ?? "—"} sub="distinct w/ events" accent="emerald"
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>} />
-          <StatCard label="Admins" value={d?.users.admins ?? "—"} accent="amber"
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>} />
-          <StatCard label="New today" value={d?.users.today ?? "—"} accent="sky"
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>} />
-          <StatCard label="New this week" value={d?.users.week ?? "—"} accent="sky"
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>} />
-          <StatCard label="New this month" value={d?.users.month ?? "—"} accent="sky"
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>} />
+          <StatCard
+            label="Total users"
+            value={d?.users.total ?? "—"}
+            accent="violet"
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20v-2a8 8 0 0 1 16 0v2" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="Active (7d)"
+            value={d?.activeUsersWeek ?? "—"}
+            sub="distinct w/ events"
+            accent="emerald"
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="Admins"
+            value={d?.users.admins ?? "—"}
+            accent="amber"
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="New today"
+            value={d?.users.today ?? "—"}
+            accent="sky"
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 8v4l3 3" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="New this week"
+            value={d?.users.week ?? "—"}
+            accent="sky"
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="New this month"
+            value={d?.users.month ?? "—"}
+            accent="sky"
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M3 3v18h18" />
+                <path d="M18 9l-5 5-4-4-3 3" />
+              </svg>
+            }
+          />
         </div>
       </section>
 
       <section>
         <div className="mb-4 flex items-center gap-2">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-4 w-4 text-[var(--es-accent)]">
-            <path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            className="h-4 w-4 text-[var(--es-accent)]"
+          >
+            <path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z" />
+            <path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+            <path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z" />
+            <path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z" />
           </svg>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Content</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+            Content
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3">
-          <StatCard label="Personas" value={d?.personas.total ?? "—"}
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><circle cx="12" cy="8" r="4"/><path d="M4 20v-2a8 8 0 0 1 16 0v2"/></svg>} />
-          <StatCard label="Conversations" value={d?.conversations.total ?? "—"}
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>} />
-          <StatCard label="Messages" value={d?.messages.total ?? "—"}
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>} />
-          <StatCard label="Memories" value={d?.memories.total ?? "—"}
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 3v18M16 3v18"/></svg>} />
-          <StatCard label="Journal entries" value={d?.journals.total ?? "—"}
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>} />
-          <StatCard label="Open bugs" value={d?.bugs.open ?? "—"} accent="rose"
-            icon={<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-3.5 w-3.5"><path d="M12 8a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><path d="M4 12h4M16 12h4"/></svg>} />
+          <StatCard
+            label="Personas"
+            value={d?.personas.total ?? "—"}
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20v-2a8 8 0 0 1 16 0v2" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="Conversations"
+            value={d?.conversations.total ?? "—"}
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="Messages"
+            value={d?.messages.total ?? "—"}
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="Memories"
+            value={d?.memories.total ?? "—"}
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14" />
+                <path d="M8 3v18M16 3v18" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="Journal entries"
+            value={d?.journals.total ?? "—"}
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            }
+          />
+          <StatCard
+            label="Open bugs"
+            value={d?.bugs.open ?? "—"}
+            accent="rose"
+            icon={
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                className="h-3.5 w-3.5"
+              >
+                <path d="M12 8a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0v-4a4 4 0 0 0-4-4z" />
+                <path d="M8 8V6a4 4 0 0 1 8 0v2" />
+                <path d="M4 12h4M16 12h4" />
+              </svg>
+            }
+          />
         </div>
       </section>
     </div>
@@ -956,7 +1175,10 @@ function BugsPanel() {
                   {b.title || b.body.split("\n")[0].slice(0, 120)}
                 </h3>
                 <p className="mt-0.5 text-[11px] text-[var(--es-text-muted)]">
-                  {b.user?.email ?? b.user?.displayName ?? b.userId ?? "anonymous"}
+                  {b.user?.email ??
+                    b.user?.displayName ??
+                    b.userId ??
+                    "anonymous"}
                 </p>
                 {b.body && b.title ? (
                   <pre className="mt-2 max-h-24 overflow-hidden whitespace-pre-wrap text-xs leading-relaxed text-[var(--es-text-soft)]">
@@ -1169,7 +1391,9 @@ function SignalsPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-[var(--es-text-muted)]">Time window:</span>
+        <span className="text-xs font-medium text-[var(--es-text-muted)]">
+          Time window:
+        </span>
         {[1, 3, 7, 14, 30].map((n) => (
           <button
             key={n}

@@ -52,9 +52,26 @@ function IconPaperclip({ className }: { className?: string }) {
   );
 }
 
-function IconMic({ className, active }: { className?: string; active?: boolean }) {
+function IconMic({
+  className,
+  active,
+}: {
+  className?: string;
+  active?: boolean;
+}) {
   return (
-    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      className={className}
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill={active ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       <rect x="9" y="2" width="6" height="12" rx="3" />
       <path d="M5 10a7 7 0 0 0 14 0" />
       <line x1="12" y1="19" x2="12" y2="22" />
@@ -270,7 +287,6 @@ function TypingDots() {
   );
 }
 
-
 function dateBucket(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "Earlier";
@@ -280,13 +296,21 @@ function dateBucket(iso: string): string {
   const y = new Date(today);
   y.setDate(today.getDate() - 1);
   if (ymd(d) === ymd(y)) return "Yesterday";
-  return d.toLocaleDateString(undefined, { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  return d.toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function pickStarters(p: Persona | null | undefined, name: string): string[] {
   const out: string[] = [];
   if (p?.samplePhrases) {
-    const lines = p.samplePhrases.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+    const lines = p.samplePhrases
+      .split(/\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     for (const line of lines) {
       const stripped = line.replace(/^[-•*\d).\s]+/, "").trim();
       if (stripped && stripped.length <= 100) out.push(stripped);
@@ -296,7 +320,10 @@ function pickStarters(p: Persona | null | undefined, name: string): string[] {
   out.push(`Tell ${name || "them"} something I never said`);
   out.push("Walk me through a memory of theirs");
   if (p?.topicsValues) {
-    const t0 = p.topicsValues.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean)[0];
+    const t0 = p.topicsValues
+      .split(/[,\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)[0];
     if (t0) out.push(`Talk about ${t0.toLowerCase()}`);
   } else {
     out.push("How are you, today?");
@@ -307,7 +334,10 @@ function pickStarters(p: Persona | null | undefined, name: string): string[] {
 function pickQuickReplies(p: Persona | null | undefined): string[] {
   const out: string[] = ["Tell me more", "How did that feel?", "I miss you"];
   if (p?.samplePhrases) {
-    const lines = p.samplePhrases.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+    const lines = p.samplePhrases
+      .split(/\n+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
     if (lines[0] && lines[0].length <= 60) out.unshift(`Reply: ${lines[0]}`);
   }
   return out.slice(0, 4);
@@ -379,7 +409,8 @@ export default function ChatPage() {
   const personaId = convQuery.data?.persona?.id ?? null;
   const personaQuery = useQuery({
     queryKey: ["persona", personaId, uid],
-    queryFn: () => apiJson<Persona>(`/personas/${personaId}`, { method: "GET" }),
+    queryFn: () =>
+      apiJson<Persona>(`/personas/${personaId}`, { method: "GET" }),
     enabled: !!uid && !!personaId,
   });
 
@@ -391,7 +422,9 @@ export default function ChatPage() {
       }),
     onSuccess: () => {
       setTitleEditing(false);
-      void qc.invalidateQueries({ queryKey: ["conversation", conversationId, uid] });
+      void qc.invalidateQueries({
+        queryKey: ["conversation", conversationId, uid],
+      });
       void qc.invalidateQueries({ queryKey: ["conversations", uid] });
     },
   });
@@ -477,10 +510,13 @@ export default function ChatPage() {
       track("chat_reply_received", { conversationId });
       await qc.invalidateQueries({ queryKey: msgKey });
       // Refresh the conversation so auto-generated title appears.
-      void qc.invalidateQueries({ queryKey: ["conversation", conversationId, uid] });
+      void qc.invalidateQueries({
+        queryKey: ["conversation", conversationId, uid],
+      });
       void qc.invalidateQueries({ queryKey: ["conversations", uid] });
       const next = qc.getQueryData<PaginatedMessages>(msgKey);
-      const userSends = next?.items.filter((m) => m.role === "USER").length ?? 0;
+      const userSends =
+        next?.items.filter((m) => m.role === "USER").length ?? 0;
       if (userSends >= 2) track("second_message_sent", { conversationId });
       const assist =
         next?.items.filter((m) => m.role === "ASSISTANT").length ?? 0;
@@ -567,7 +603,9 @@ export default function ChatPage() {
   // ── Voice input ────────────────────────────────────────────────────
   function toggleVoice() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const SR = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+    const SR =
+      (window as any).SpeechRecognition ??
+      (window as any).webkitSpeechRecognition;
     if (!SR) {
       setSendError("Voice input requires Chrome or Edge.");
       return;
@@ -583,16 +621,25 @@ export default function ChatPage() {
     r.interimResults = true;
     r.lang = "en-US";
     let finalText = draft;
-    r.onresult = (e: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    r.onresult = (e: any) => {
+      // eslint-disable-line @typescript-eslint/no-explicit-any
       let interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) { finalText += e.results[i][0].transcript + " "; }
-        else { interim += e.results[i][0].transcript; }
+        if (e.results[i].isFinal) {
+          finalText += e.results[i][0].transcript + " ";
+        } else {
+          interim += e.results[i][0].transcript;
+        }
       }
       setDraft((finalText + interim).trim());
     };
-    r.onend = () => { setIsListening(false); setDraft(finalText.trim()); };
-    r.onerror = () => { setIsListening(false); };
+    r.onend = () => {
+      setIsListening(false);
+      setDraft(finalText.trim());
+    };
+    r.onerror = () => {
+      setIsListening(false);
+    };
     recognitionRef.current = r;
     r.start();
     setIsListening(true);
@@ -606,7 +653,10 @@ export default function ChatPage() {
     setAttachBusy(true);
     setAttachError(null);
     try {
-      const media = await uploadFile(f, f.type.startsWith("image/") ? "image" : "any");
+      const media = await uploadFile(
+        f,
+        f.type.startsWith("image/") ? "image" : "any",
+      );
       const snippet = f.type.startsWith("image/")
         ? `![${f.name}](${media.url})`
         : `[📎 ${f.name}](${media.url})`;
@@ -660,7 +710,8 @@ export default function ChatPage() {
   }
 
   async function onSaveEdit() {
-    if (!editingUserId || editingUserId.startsWith(OPT) || !editDraft.trim()) return;
+    if (!editingUserId || editingUserId.startsWith(OPT) || !editDraft.trim())
+      return;
     setSendError(null);
     try {
       await resendMutation.mutateAsync({
@@ -718,26 +769,30 @@ export default function ChatPage() {
   ];
   // Show button when: initial page has overflow, OR a subsequent page fetch said there's more.
   const hasMoreOlder =
-    olderPage === 1
-      ? (messagesQuery.data?.hasMore ?? false)
-      : olderHasMore;
+    olderPage === 1 ? (messagesQuery.data?.hasMore ?? false) : olderHasMore;
   const last = items[items.length - 1];
   const lastIsAssistant = last?.role === "ASSISTANT";
 
   if (!idValid) {
     return (
       <div className="m-6 space-y-4 rounded-2xl border border-[var(--es-border)] bg-[var(--es-surface)] p-6 backdrop-blur-md">
-        <Link href="/chat" className="text-xs font-medium text-rose-300 hover:underline">
+        <Link
+          href="/chat"
+          className="text-xs font-medium text-rose-300 hover:underline"
+        >
           ← All conversations
         </Link>
         <p className="text-sm text-amber-200/90">
-          This chat link is not valid. Open a conversation from the sidebar or Home.
+          This chat link is not valid. Open a conversation from the sidebar or
+          Home.
         </p>
       </div>
     );
   }
 
-  const displayTitle = convQuery.isLoading ? "…" : (convQuery.data?.title ?? "Conversation");
+  const displayTitle = convQuery.isLoading
+    ? "…"
+    : (convQuery.data?.title ?? "Conversation");
   const personaName = convQuery.data?.persona?.name ?? "AI companion";
   const shortName = displayTitle.trim() || "This thread";
   const personaInitials = (personaName || "AI").slice(0, 2).toUpperCase();
@@ -878,31 +933,46 @@ export default function ChatPage() {
             <div className="es-fade-up mx-auto flex w-full max-w-2xl flex-col items-center gap-5 px-4 py-8 text-center">
               {personaQuery.data?.avatarUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={personaQuery.data.avatarUrl} alt="" className="h-16 w-16 rounded-full object-cover shadow-lg" />
+                <img
+                  src={personaQuery.data.avatarUrl}
+                  alt=""
+                  className="h-16 w-16 rounded-full object-cover shadow-lg"
+                />
               ) : (
                 <div
                   className="flex h-16 w-16 items-center justify-center rounded-full text-lg font-semibold text-white"
                   style={{
-                    background: "linear-gradient(135deg, var(--es-brand-1), var(--es-brand-2) 55%, var(--es-brand-3))",
+                    background:
+                      "linear-gradient(135deg, var(--es-brand-1), var(--es-brand-2) 55%, var(--es-brand-3))",
                     boxShadow: "var(--es-brand-glow)",
                   }}
                 >
-                  {(personaQuery.data?.name ?? shortName).slice(0, 2).toUpperCase()}
+                  {(personaQuery.data?.name ?? shortName)
+                    .slice(0, 2)
+                    .toUpperCase()}
                 </div>
               )}
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
-                  {personaQuery.data?.relationship ? personaQuery.data.relationship : (personaQuery.data?.kind?.replace("_", " ").toLowerCase() ?? "")}
+                  {personaQuery.data?.relationship
+                    ? personaQuery.data.relationship
+                    : (personaQuery.data?.kind
+                        ?.replace("_", " ")
+                        .toLowerCase() ?? "")}
                 </p>
                 <h2 className="es-text-gradient mt-1 text-2xl font-semibold tracking-tight">
                   Speak to {personaQuery.data?.name ?? shortName}
                 </h2>
                 <p className="mt-1 text-sm text-[var(--es-text-soft)]">
-                  {personaQuery.data?.initialGreeting?.trim() || "This space is private. Nothing changes in your account until you press send."}
+                  {personaQuery.data?.initialGreeting?.trim() ||
+                    "This space is private. Nothing changes in your account until you press send."}
                 </p>
               </div>
               <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
-                {pickStarters(personaQuery.data, personaQuery.data?.name ?? shortName).map((c) => (
+                {pickStarters(
+                  personaQuery.data,
+                  personaQuery.data?.name ?? shortName,
+                ).map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -928,33 +998,34 @@ export default function ChatPage() {
               const b = dateBucket(m.createdAt);
               const showDivider = b !== lastBucket;
               lastBucket = b;
-              const bubble = m.role === "USER" ? (
-              <UserMessageBubble
-                key={m.id}
-                m={m}
-                busy={aiBusy}
-                editingId={editingUserId}
-                editDraft={editDraft}
-                setEditDraft={setEditDraft}
-                onStartEdit={onStartEdit}
-                onCancelEdit={() => {
-                  setEditingUserId(null);
-                  setEditDraft("");
-                }}
-                onSaveEdit={() => void onSaveEdit()}
-                onCopy={(t) => void copyText(t)}
-              />
-            ) : (
-              <AssistantMessageBubble
-                key={m.id}
-                m={m}
-                busy={aiBusy}
-                canRetry={lastIsAssistant && m.id === last?.id}
-                personaInitials={personaInitials}
-                onCopy={(t) => void copyText(t)}
-                onRetry={() => void onRetryAssistant()}
-              />
-            );
+              const bubble =
+                m.role === "USER" ? (
+                  <UserMessageBubble
+                    key={m.id}
+                    m={m}
+                    busy={aiBusy}
+                    editingId={editingUserId}
+                    editDraft={editDraft}
+                    setEditDraft={setEditDraft}
+                    onStartEdit={onStartEdit}
+                    onCancelEdit={() => {
+                      setEditingUserId(null);
+                      setEditDraft("");
+                    }}
+                    onSaveEdit={() => void onSaveEdit()}
+                    onCopy={(t) => void copyText(t)}
+                  />
+                ) : (
+                  <AssistantMessageBubble
+                    key={m.id}
+                    m={m}
+                    busy={aiBusy}
+                    canRetry={lastIsAssistant && m.id === last?.id}
+                    personaInitials={personaInitials}
+                    onCopy={(t) => void copyText(t)}
+                    onRetry={() => void onRetryAssistant()}
+                  />
+                );
               return (
                 <div key={m.id}>
                   {showDivider ? (
@@ -969,7 +1040,9 @@ export default function ChatPage() {
               );
             });
           })()}
-          {sendMutation.isPending || resendMutation.isPending || retryMutation.isPending ? (
+          {sendMutation.isPending ||
+          resendMutation.isPending ||
+          retryMutation.isPending ? (
             <TypingDots />
           ) : items.length > 0 && lastIsAssistant ? (
             <div className="es-fade-up flex flex-wrap gap-1.5 pl-11">
@@ -1008,39 +1081,47 @@ export default function ChatPage() {
       <div className="shrink-0 border-t border-[var(--es-border)] bg-[var(--es-overlay)] backdrop-blur-xl">
         <div className="mx-auto w-full max-w-3xl px-4 py-3 sm:px-6">
           {sendError ? (
-            <p className="mb-2 text-center text-xs text-rose-300">{sendError}</p>
+            <p className="mb-2 text-center text-xs text-rose-300">
+              {sendError}
+            </p>
           ) : null}
           {attachError ? (
-            <p className="mb-1 text-center text-xs text-rose-300">{attachError}</p>
+            <p className="mb-1 text-center text-xs text-rose-300">
+              {attachError}
+            </p>
           ) : null}
           <CrisisComposerHint visible={composerMayNeedCrisisResources(draft)} />
           <form
             onSubmit={onSend}
             className="es-card-strong flex items-end gap-2 rounded-2xl p-2"
           >
-            {/* Hidden file input */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*,application/pdf,.doc,.docx,.txt"
-              className="hidden"
-              onChange={onAttach}
-              disabled={aiBusy || attachBusy}
-            />
-            {/* Attach button */}
-            <button
-              type="button"
-              title="Attach file"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={aiBusy || attachBusy}
-              className={`mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
-                attachBusy
-                  ? "animate-pulse text-[var(--es-accent)]"
+            {/* Hidden file input + attach button */}
+            <label
+              className={`mb-0.5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl transition ${
+                aiBusy || attachBusy
+                  ? "cursor-not-allowed text-[var(--es-text-muted)]"
                   : "text-[var(--es-text-muted)] hover:bg-white/5 hover:text-[var(--es-text)]"
               }`}
+              title="Attach file"
+              aria-label="Attach file"
+              onClick={(event) => {
+                if (aiBusy || attachBusy) {
+                  event.preventDefault();
+                  return;
+                }
+                fileInputRef.current?.click();
+              }}
             >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,application/pdf,.doc,.docx,.txt"
+                className="hidden"
+                onChange={onAttach}
+                disabled={aiBusy || attachBusy}
+              />
               <IconPaperclip />
-            </button>
+            </label>
             <textarea
               ref={inputRef}
               value={draft}
@@ -1084,7 +1165,9 @@ export default function ChatPage() {
               Enter to send · Shift + Enter for newline
             </p>
             {draft.length >= 5600 ? (
-              <p className={`text-[10px] tabular-nums ${draft.length >= 7500 ? "text-rose-300" : "text-amber-200/70"}`}>
+              <p
+                className={`text-[10px] tabular-nums ${draft.length >= 7500 ? "text-rose-300" : "text-amber-200/70"}`}
+              >
                 {draft.length} / 8000
               </p>
             ) : null}

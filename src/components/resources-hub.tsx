@@ -736,7 +736,7 @@ function ResourcesHubInner() {
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-12">
       <header>
-        <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+        <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">
           ← Home
         </Link>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">

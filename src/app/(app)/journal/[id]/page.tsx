@@ -140,7 +140,7 @@ export default function JournalDetailPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-12">
       <header>
-        <Link href="/journal" className="text-xs text-[var(--es-text-muted)] hover:text-rose-300">
+        <Link href="/journal" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-accent)]">
           ← Journal
         </Link>
       </header>
