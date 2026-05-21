@@ -627,3 +627,43 @@ export type WhoAmI = {
   bio: string | null;
   role: "USER" | "MODERATOR" | "ADMIN" | "SUPERADMIN";
 };
+
+// ── Visual generation ──────────────────────────────────────────────────────
+
+export type VisualGenerationStatus = "PENDING" | "PROCESSING" | "DONE" | "FAILED";
+
+export type VisualReferenceInfo = {
+  url: string;
+  source: "persona-media" | "user-memory" | "explicit";
+  description?: string;
+};
+
+export type VisualGenerationResult = {
+  id: string;
+  status: VisualGenerationStatus;
+  resultUrl?: string;
+  resultB64?: string;
+  groundedPrompt: string;
+  references: VisualReferenceInfo[];
+  errorMessage?: string;
+  /** Set when image generation specifically failed (grounded prompt still succeeded). */
+  imageError?: string;
+  createdAt: string;
+};
+
+export type VisualHistoryItem = {
+  id: string;
+  personaId: string | null;
+  prompt: string;
+  style: string | null;
+  resultUrl: string | null;
+  resultB64: string | null;
+  groundedPrompt: string | null;
+  referenceUrls: string[] | null;
+  createdAt: string;
+};
+
+export type VisualReferencesPreview = {
+  references: VisualReferenceInfo[];
+  hasReferences: boolean;
+};
