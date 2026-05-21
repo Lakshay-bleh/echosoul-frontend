@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/auth-context";
 import { RbacProvider } from "@/contexts/rbac-context";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { BugReportButton } from "@/components/bug-report-button";
+import { FocusGuardian } from "@/components/focus-guardian";
 import { attachGlobalListeners } from "@/lib/error-reporter";
 
 /** Attaches window.onerror + unhandledrejection listeners once at startup. */
@@ -40,6 +41,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         </RbacProvider>
       </AuthProvider>
       <BugReportButton />
+      <FocusGuardian />
     </QueryClientProvider>
   );
 }

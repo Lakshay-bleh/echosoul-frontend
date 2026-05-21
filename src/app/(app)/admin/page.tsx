@@ -1388,6 +1388,58 @@ function SignalsPanel() {
   });
   const total = sum.data?.eventTypes.reduce((acc, r) => acc + r.count, 0) ?? 0;
 
+  // ── Persona quality — F1 score from feedback ratings ──────────────
+  // Pulls a large recent feedback page and aggregates ratings into the
+  // classical precision / recall / F1 triad (correctness instead of accuracy).
+  const feedbackSample = useQuery({
+    queryKey: ["admin-signals-quality"],
+    queryFn: () =>
+      apiJson<PaginatedAdminFeedback>(
+        `/admin/feedback?page=1&limit=500`,
+        { method: "GET" },
+      ),
+    staleTime: 60_000,
+  });
+
+  const quality = useMemo(() => {
+    const items = feedbackSample.data?.items ?? [];
+    let tp = 0; // PERFECT + UP (model produced a wanted reply)
+    let fp = 0; // DOWN          (model produced a wrong reply)
+    let fn = 0; // OFF           (model missed / off-topic)
+    for (const f of items) {
+      if (f.rating === "PERFECT" || f.rating === "UP") tp += 1;
+      else if (f.rating === "DOWN") fp += 1;
+      else if (f.rating === "OFF") fn += 1;
+    }
+    const precisionDen = tp + fp;
+    const recallDen = tp + fn;
+    const precision = precisionDen > 0 ? tp / precisionDen : 0;
+    const recall = recallDen > 0 ? tp / recallDen : 0;
+    const f1 = precision + recall > 0
+      ? (2 * precision * recall) / (precision + recall)
+      : 0;
+    return {
+      sampleSize: items.length,
+      precision,
+      recall,
+      f1,
+      tp,
+      fp,
+      fn,
+    };
+  }, [feedbackSample.data]);
+
+  function pct(v: number): string {
+    return `${(v * 100).toFixed(1)}%`;
+  }
+
+  function f1Tone(v: number): string {
+    if (v >= 0.85) return "text-emerald-300";
+    if (v >= 0.6) return "text-[var(--es-accent)]";
+    if (v >= 0.4) return "text-amber-300";
+    return "text-rose-300";
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -1434,6 +1486,77 @@ function SignalsPanel() {
           <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--es-text)]">
             {total || "—"}
           </p>
+        </div>
+      </div>
+
+      {/* Persona quality — F1 score (correctness) */}
+      <div className="es-card-strong rounded-2xl p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+              Persona quality — correctness
+            </p>
+            <p className="mt-1 text-xs text-[var(--es-text-soft)]">
+              F1 score from {quality.sampleSize.toLocaleString()} recent feedback ratings.
+              We track F1 (the harmonic mean of precision and recall) instead of raw
+              accuracy because positive and negative ratings are highly imbalanced —
+              accuracy is misleading when most replies go un-rated.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.02] p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
+              F1 score
+            </p>
+            <p className={`mt-1 text-3xl font-bold tabular-nums ${f1Tone(quality.f1)}`}>
+              {quality.sampleSize > 0 ? quality.f1.toFixed(3) : "—"}
+            </p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/5">
+              <div
+                className="h-full rounded-full bg-[var(--es-accent)] transition-all"
+                style={{ width: `${Math.max(0, Math.min(100, quality.f1 * 100))}%` }}
+              />
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.02] p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
+              Precision
+            </p>
+            <p className="mt-1 text-3xl font-bold tabular-nums text-[var(--es-text)]">
+              {quality.sampleSize > 0 ? pct(quality.precision) : "—"}
+            </p>
+            <p className="mt-1 text-[10px] text-[var(--es-text-faint)]">
+              of rated replies were marked good
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.02] p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--es-text-muted)]">
+              Recall
+            </p>
+            <p className="mt-1 text-3xl font-bold tabular-nums text-[var(--es-text)]">
+              {quality.sampleSize > 0 ? pct(quality.recall) : "—"}
+            </p>
+            <p className="mt-1 text-[10px] text-[var(--es-text-faint)]">
+              of expected good replies were captured
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-[10px] text-[var(--es-text-muted)]">
+          <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-200">
+            TP {quality.tp}
+          </span>
+          <span className="rounded-full border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 font-semibold text-rose-200">
+            FP {quality.fp}
+          </span>
+          <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 font-semibold text-amber-200">
+            FN {quality.fn}
+          </span>
+          {feedbackSample.isLoading ? (
+            <span className="text-[var(--es-text-faint)]">Loading sample…</span>
+          ) : null}
         </div>
       </div>
 

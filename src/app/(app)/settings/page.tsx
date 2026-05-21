@@ -9,6 +9,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { SettingsSpotifySection } from "@/components/settings/settings-spotify-section";
 import { TrustStrip, PREMIUM_SOFT_PITCH } from "@/components/trust-strip";
+import {
+  focusGuardianDefaults,
+  focusGuardianStorageKeys,
+} from "@/components/focus-guardian";
 import { apiJson } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
@@ -19,6 +23,7 @@ type SectionKey =
   | "personality"
   | "appearance"
   | "spotify"
+  | "wellbeing"
   | "privacy"
   | "notifications"
   | "usage"
@@ -29,6 +34,7 @@ const SECTIONS: { key: SectionKey; label: string }[] = [
   { key: "personality", label: "EchoSoul personality" },
   { key: "appearance", label: "Appearance & wallpaper" },
   { key: "spotify", label: "Spotify" },
+  { key: "wellbeing", label: "Wellbeing & focus" },
   { key: "privacy", label: "Privacy & data" },
   { key: "notifications", label: "Notifications" },
   { key: "usage", label: "Usage & limits" },
@@ -226,6 +232,39 @@ export default function SettingsPage() {
   const [appearancePattern, setAppearancePattern] = useState<string>("none");
   const [wallpaperDashDraft, setWallpaperDashDraft] = useState("");
   const [wallpaperChatDraft, setWallpaperChatDraft] = useState("");
+
+  // Focus guardian (digital wellness) — localStorage-backed
+  const [focusEnabled, setFocusEnabled] = useState<boolean>(focusGuardianDefaults.enabled);
+  const [focusThreshold, setFocusThreshold] = useState<number>(focusGuardianDefaults.thresholdMin);
+  const [focusBreak, setFocusBreak] = useState<number>(focusGuardianDefaults.breakMin);
+  const [focusSaved, setFocusSaved] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const e = window.localStorage.getItem(focusGuardianStorageKeys.enabled);
+    if (e != null) setFocusEnabled(e === "1");
+    const t = Number(window.localStorage.getItem(focusGuardianStorageKeys.thresholdMin));
+    if (Number.isFinite(t) && t > 0) setFocusThreshold(t);
+    const b = Number(window.localStorage.getItem(focusGuardianStorageKeys.breakMin));
+    if (Number.isFinite(b) && b > 0) setFocusBreak(b);
+  }, []);
+
+  function saveFocusGuardian() {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(focusGuardianStorageKeys.enabled, focusEnabled ? "1" : "0");
+    window.localStorage.setItem(focusGuardianStorageKeys.thresholdMin, String(focusThreshold));
+    window.localStorage.setItem(focusGuardianStorageKeys.breakMin, String(focusBreak));
+    // Tell the FocusGuardian component (and other tabs) to pick up the change
+    try {
+      window.dispatchEvent(new StorageEvent("storage", { key: focusGuardianStorageKeys.enabled }));
+      window.dispatchEvent(new StorageEvent("storage", { key: focusGuardianStorageKeys.thresholdMin }));
+      window.dispatchEvent(new StorageEvent("storage", { key: focusGuardianStorageKeys.breakMin }));
+    } catch {
+      /* ignore */
+    }
+    setFocusSaved(true);
+    setTimeout(() => setFocusSaved(false), 2200);
+  }
 
   const data = settingsQuery.data;
 
@@ -622,33 +661,193 @@ export default function SettingsPage() {
               <SettingsSpotifySection />
             </div>
 
-            {/* Privacy */}
+            {/* Wellbeing — Focus Guardian (auto-pause for long sessions) */}
+            <SectionCard
+              id="wellbeing"
+              title="Wellbeing & focus"
+              hint="EchoSoul gently nudges you to take a break after long continuous sessions. You stay in control."
+            >
+              <div className="space-y-5">
+                <label className="flex cursor-pointer items-center gap-3 text-sm text-[var(--es-text-soft)]">
+                  <input
+                    type="checkbox"
+                    checked={focusEnabled}
+                    onChange={(e) => setFocusEnabled(e.target.checked)}
+                    className="h-4 w-4 rounded border-[var(--es-border)] bg-[var(--es-bg-2)] accent-[var(--es-brand-2)]"
+                  />
+                  <span>
+                    <span className="font-semibold text-[var(--es-text)]">Enable auto-pause reminders</span>
+                    <span className="ml-2 text-xs text-[var(--es-text-faint)]">recommended</span>
+                  </span>
+                </label>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={`Show reminder after ${focusThreshold} min`}>
+                    <input
+                      type="range"
+                      min={20}
+                      max={180}
+                      step={5}
+                      value={focusThreshold}
+                      onChange={(e) => setFocusThreshold(Number(e.target.value))}
+                      disabled={!focusEnabled}
+                      className="w-full accent-[var(--es-accent)] disabled:opacity-40"
+                    />
+                  </Field>
+                  <Field label={`Suggested break length: ${focusBreak} min`}>
+                    <input
+                      type="range"
+                      min={2}
+                      max={30}
+                      step={1}
+                      value={focusBreak}
+                      onChange={(e) => setFocusBreak(Number(e.target.value))}
+                      disabled={!focusEnabled}
+                      className="w-full accent-[var(--es-accent)] disabled:opacity-40"
+                    />
+                  </Field>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={saveFocusGuardian}
+                    className="rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
+                  >
+                    Save wellbeing settings
+                  </button>
+                  {focusSaved ? (
+                    <span className="text-xs font-semibold text-emerald-300">Saved!</span>
+                  ) : null}
+                </div>
+
+                <p className="text-xs leading-relaxed text-[var(--es-text-faint)]">
+                  The timer resets after 5 minutes of inactivity or when you switch
+                  away from the tab — long-running tabs in the background won&apos;t trigger nudges.
+                </p>
+              </div>
+            </SectionCard>
+
+            {/* Privacy & data — expanded */}
             <SectionCard
               id="privacy"
               title="Privacy & data"
-              hint="Delete individual entries from their detail pages anytime."
+              hint="What we store, how we use it, and how to take it back. Your data stays yours."
             >
-              <label className="flex cursor-pointer items-center gap-3 text-sm text-[var(--es-text-soft)]">
-                <input
-                  type="checkbox"
-                  checked={learn}
-                  onChange={(e) => setLearn(e.target.checked)}
-                  className="h-4 w-4 rounded border-[var(--es-border)] bg-[var(--es-bg-2)] accent-[var(--es-brand-2)]"
-                />
-                Allow learning from chats (product-side preference)
-              </label>
-              <button
-                type="button"
-                disabled={saveMut.isPending}
-                onClick={() => void saveMut.mutateAsync({ allowLearnFromChats: learn })}
-                className="mt-4 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
-              >
-                Save privacy toggle
-              </button>
-              <p className="mt-4 text-xs leading-relaxed text-[var(--es-text-soft)]">
-                A one-tap account export and full account-deletion flow are on the roadmap — contact
-                support if you need help sooner.
-              </p>
+              <div className="space-y-6">
+                {/* What we store */}
+                <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.02] p-5">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
+                    What stays in your account
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm text-[var(--es-text-soft)]">
+                    <li className="flex items-start gap-2">
+                      <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--es-accent)]" />
+                      <span><strong className="text-[var(--es-text)]">Chats and personas</strong> — encrypted at rest, scoped to your user id</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--es-accent)]" />
+                      <span><strong className="text-[var(--es-text)]">Memories and journal entries</strong> — visible only to you</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--es-accent)]" />
+                      <span><strong className="text-[var(--es-text)]">Wellbeing signals</strong> — mood transitions, derived locally and stored with your consent</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--es-accent)]" />
+                      <span><strong className="text-[var(--es-text)]">Spotify connection</strong> — opt-in, revocable anytime in the Spotify section</span>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* What we don't do */}
+                <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-5">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300/80">
+                    What we never do
+                  </p>
+                  <ul className="mt-3 space-y-2 text-sm text-[var(--es-text-soft)]">
+                    <li className="flex items-start gap-2">
+                      <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
+                      Sell or share your conversations with advertisers
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
+                      Use your chats to train base models without your explicit opt-in below
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span aria-hidden className="mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
+                      Build advertising profiles from your wellbeing data
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Learn from chats toggle */}
+                <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.02] p-5">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
+                    Product improvements
+                  </p>
+                  <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm text-[var(--es-text-soft)]">
+                    <input
+                      type="checkbox"
+                      checked={learn}
+                      onChange={(e) => setLearn(e.target.checked)}
+                      className="mt-1 h-4 w-4 rounded border-[var(--es-border)] bg-[var(--es-bg-2)] accent-[var(--es-brand-2)]"
+                    />
+                    <span>
+                      <span className="font-semibold text-[var(--es-text)]">Allow learning from chats</span>
+                      <span className="mt-0.5 block text-xs text-[var(--es-text-faint)]">
+                        Helps us improve persona responses. Off by default for new accounts. You can change this anytime.
+                      </span>
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    disabled={saveMut.isPending}
+                    onClick={() => void saveMut.mutateAsync({ allowLearnFromChats: learn })}
+                    className="mt-4 rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
+                  >
+                    {saveMut.isPending ? "Saving…" : "Save preference"}
+                  </button>
+                </div>
+
+                {/* Your controls */}
+                <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.02] p-5">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">
+                    Your controls
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <Link
+                      href="/memories"
+                      className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-4 transition hover:border-violet-500/40"
+                    >
+                      <p className="text-sm font-semibold text-[var(--es-text)]">Review memories</p>
+                      <p className="mt-1 text-xs text-[var(--es-text-soft)]">
+                        See and delete anything stored about you.
+                      </p>
+                    </Link>
+                    <Link
+                      href="/chat"
+                      className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-4 transition hover:border-violet-500/40"
+                    >
+                      <p className="text-sm font-semibold text-[var(--es-text)]">Manage conversations</p>
+                      <p className="mt-1 text-xs text-[var(--es-text-soft)]">
+                        Pin, archive, or delete any thread.
+                      </p>
+                    </Link>
+                  </div>
+                  <p className="mt-5 text-xs leading-relaxed text-[var(--es-text-faint)]">
+                    A one-tap account export and full account-deletion flow are on the roadmap — for an
+                    immediate export or full-account deletion right now, email{" "}
+                    <a
+                      href="mailto:privacy@echosoul.app"
+                      className="font-semibold text-[var(--es-accent-hover)] hover:underline"
+                    >
+                      privacy@echosoul.app
+                    </a>{" "}
+                    and we&apos;ll process it within 14 days.
+                  </p>
+                </div>
+              </div>
             </SectionCard>
 
             {/* Notifications */}
