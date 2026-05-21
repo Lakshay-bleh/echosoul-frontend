@@ -43,9 +43,9 @@ const SPACES: Space[] = [
 type Sort = "new" | "top";
 type Scope = "all" | "me";
 
-function Ic({ d, size = 18 }: { d: string; size?: number }) {
+function Ic({ d, size = 18, fill = "none" }: { d: string; size?: number; fill?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
   );
@@ -331,7 +331,7 @@ function PostCard({ p, onChanged, canModerate }: { p: CommunityPost; onChanged: 
       ) : null}
       <div className="flex items-center gap-1 px-2 py-1.5 text-[var(--es-text-muted)] sm:px-3">
         <button type="button" onClick={() => like.mutate()} disabled={like.isPending} className={`group flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition hover:bg-rose-500/10 hover:text-rose-300 ${liked ? "text-rose-300" : ""}`} aria-pressed={liked}>
-          <Ic d={ICON_HEART} />
+          <Ic d={ICON_HEART} fill={liked ? "currentColor" : "none"} />
           <span className="tabular-nums">{likeCount}</span>
         </button>
         <button type="button" onClick={() => setShowComments((s) => !s)} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium hover:bg-white/5 hover:text-[var(--es-text)]">
