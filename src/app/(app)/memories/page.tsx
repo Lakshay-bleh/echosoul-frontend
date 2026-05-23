@@ -1,9 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState, useCallback } from "react";
+import { Suspense, useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { MemoryCapsulesPanel } from "@/components/memories/memory-capsules-panel";
 import {
   MemoriesPhotoGallery,
@@ -12,7 +12,9 @@ import {
 import { apiJson } from "@/lib/api";
 import { invalidateDashboardQueries } from "@/lib/dashboard-cache";
 import { useAuth } from "@/contexts/auth-context";
-import type { PaginatedUserMemories, Persona } from "@/types/api";
+import type { PaginatedUserMemories, Persona, UserMemory } from "@/types/api";
+
+const PAGE_SIZE = 24;
 
 function memoriesListHref(
   main: "library" | "capsules",
@@ -61,11 +63,12 @@ function MemoriesPageContent() {
     return p?.name ?? null;
   }, [personaFilter, personasQuery.data]);
 
-  const memoriesQuery = useQuery({
+  const memoriesQuery = useInfiniteQuery({
     queryKey: ["memories", uid, view, personaFilter],
-    queryFn: () => {
+    queryFn: ({ pageParam = 1 }) => {
       const params = new URLSearchParams();
-      params.set("limit", "100");
+      params.set("limit", String(PAGE_SIZE));
+      params.set("page", String(pageParam));
       if (view === "trash") params.set("trashOnly", "true");
       else params.set("includeArchived", "true");
       if (personaFilter) params.set("personaId", personaFilter);
@@ -73,20 +76,47 @@ function MemoriesPageContent() {
         method: "GET",
       });
     },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore ? lastPage.page + 1 : undefined,
     enabled: !!uid && mainTab === "library",
   });
 
+  // Sentinel ref for IntersectionObserver infinite scroll
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0]?.isIntersecting &&
+          memoriesQuery.hasNextPage &&
+          !memoriesQuery.isFetchingNextPage
+        ) {
+          void memoriesQuery.fetchNextPage();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [memoriesQuery.hasNextPage, memoriesQuery.isFetchingNextPage, memoriesQuery.fetchNextPage]);
+
+  const allItems = useMemo<UserMemory[]>(
+    () => memoriesQuery.data?.pages.flatMap((p) => p.items) ?? [],
+    [memoriesQuery.data],
+  );
+
   const filteredItems = useMemo(() => {
-    const items = memoriesQuery.data?.items ?? [];
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((m) => {
+    if (!q) return allItems;
+    return allItems.filter((m) => {
       const t = (m.title ?? "").toLowerCase();
       const c = (m.contentText ?? "").toLowerCase();
       const p = (m.persona?.name ?? "").toLowerCase();
       return t.includes(q) || c.includes(q) || p.includes(q);
     });
-  }, [memoriesQuery.data?.items, searchQuery]);
+  }, [allItems, searchQuery]);
 
   const newMemoryHref = personaFilter
     ? `/memories/new?personaId=${encodeURIComponent(personaFilter)}`
@@ -375,11 +405,19 @@ function MemoriesPageContent() {
               <p className="text-sm text-[var(--es-text-soft)]">Trash is empty.</p>
             </div>
           ) : (
-            <MemoriesPhotoGallery
-              items={filteredItems}
-              newMemoryHref={newMemoryHref}
-              trashedLinks
-            />
+            <>
+              <MemoriesPhotoGallery
+                items={filteredItems}
+                newMemoryHref={newMemoryHref}
+                trashedLinks
+              />
+              <div ref={sentinelRef} className="h-1" />
+              {memoriesQuery.isFetchingNextPage ? (
+                <div className="flex justify-center py-6">
+                  <span className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--es-border)] border-t-[var(--es-accent)]" />
+                </div>
+              ) : null}
+            </>
           )
         ) : mainTab === "library" && view === "gallery" ? (
           filteredItems.length === 0 && searchQuery.trim() ? (
@@ -395,16 +433,32 @@ function MemoriesPageContent() {
               </Link>
             </div>
           ) : (
-            <MemoriesPhotoGallery
-              items={filteredItems}
-              newMemoryHref={newMemoryHref}
-              selectionMode={selectionMode}
-              selectedIds={selectedIds}
-              onToggleSelect={toggleSelect}
-            />
+            <>
+              <MemoriesPhotoGallery
+                items={filteredItems}
+                newMemoryHref={newMemoryHref}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelect}
+              />
+              <div ref={sentinelRef} className="h-1" />
+              {memoriesQuery.isFetchingNextPage ? (
+                <div className="flex justify-center py-6">
+                  <span className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--es-border)] border-t-[var(--es-accent)]" />
+                </div>
+              ) : null}
+            </>
           )
         ) : mainTab === "library" ? (
-          <MemoriesTimelineList items={filteredItems} />
+          <>
+            <MemoriesTimelineList items={filteredItems} />
+            <div ref={sentinelRef} className="h-1" />
+            {memoriesQuery.isFetchingNextPage ? (
+              <div className="flex justify-center py-6">
+                <span className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--es-border)] border-t-[var(--es-accent)]" />
+              </div>
+            ) : null}
+          </>
         ) : null}
       </div>
 
