@@ -6,7 +6,7 @@
 
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { apiJson, apiFetch } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
@@ -19,7 +19,8 @@ import type {
 
 // ── Extra types for video ───────────────────────────────────────────────────
 
-interface VideoGenerateResponse {
+/** Returned by POST /video/generate (grounding only, fast) */
+interface VideoGroundResponse {
   id: string;
   status: "PENDING";
   groundedPrompt: string;
@@ -27,12 +28,12 @@ interface VideoGenerateResponse {
   createdAt: string;
 }
 
-interface VideoStatusResponse {
+/** Returned by POST /video/complete (after Kaggle finishes) */
+interface VideoCompleteResponse {
   id: string;
-  status: "PENDING" | "PROCESSING" | "DONE" | "FAILED";
-  resultUrl?: string;
+  status: "DONE";
+  resultUrl: string;
   groundedPrompt?: string;
-  errorMessage?: string;
   createdAt: string;
 }
 
@@ -46,6 +47,15 @@ interface VideoHistoryItem {
   status: string;
   createdAt: string;
 }
+
+/** Shape returned by Kaggle CogVideoX API */
+interface KaggleVideoResponse {
+  success: boolean;
+  video_url?: string;
+  error?: string;
+}
+
+const KAGGLE_API_URL = process.env.NEXT_PUBLIC_VIDEO_API_URL ?? "";
 
 // ── Constants ───────────────────────────────────────────────────────────────
 
@@ -401,6 +411,8 @@ function ImageTab({ personas, uid }: { personas: Persona[]; uid: string | null }
 
 // ── Video Tab ───────────────────────────────────────────────────────────────
 
+type VideoStep = "idle" | "grounding" | "kaggle" | "saving" | "done" | "error";
+
 function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }) {
   const qc = useQueryClient();
   const [personaId, setPersonaId] = useState("");
@@ -409,10 +421,25 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
   const [numFrames, setNumFrames] = useState(24);
   const [fps, setFps] = useState(8);
 
-  // Async polling state
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const [doneResult, setDoneResult] = useState<VideoStatusResponse | null>(null);
+  const [step, setStep] = useState<VideoStep>("idle");
+  const [groundedPrompt, setGroundedPrompt] = useState<string | null>(null);
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
+
+  // Heartbeat — keep Kaggle/ngrok session alive by pinging every 90s
+  useEffect(() => {
+    if (!KAGGLE_API_URL) return;
+    const id = setInterval(() => {
+      fetch(`${KAGGLE_API_URL.replace(/\/generate$/, "")}/health`, {
+        method: "GET", signal: AbortSignal.timeout(5_000),
+      }).catch(() => {
+        // fallback: try root URL
+        fetch(KAGGLE_API_URL.replace(/\/generate$/, ""), { method: "HEAD", signal: AbortSignal.timeout(5_000) })
+          .catch(() => {/* silent */});
+      });
+    }, 90_000);
+    return () => clearInterval(id);
+  }, []);
 
   // Reference preview (same as image tab)
   const refsQuery = useQuery({
@@ -429,36 +456,16 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
     staleTime: 15_000,
   });
 
-  // Poll status every 5s while PENDING/PROCESSING
-  const statusQuery = useQuery({
-    queryKey: ["video-status", pendingId],
-    queryFn: () => apiJson<VideoStatusResponse>(`/video/status/${pendingId}`),
-    enabled: !!pendingId,
-    refetchInterval: (query) => {
-      const s = query.state.data?.status;
-      if (s === "DONE" || s === "FAILED") return false;
-      return 5_000;
-    },
-  });
+  async function handleGenerate() {
+    if (!prompt.trim() || !KAGGLE_API_URL) return;
+    setStep("grounding");
+    setVideoError(null);
+    setResultUrl(null);
+    setGroundedPrompt(null);
 
-  // React to status changes
-  const prevStatusRef = useRef<string | null>(null);
-  const statusData = statusQuery.data;
-  if (statusData && statusData.status !== prevStatusRef.current) {
-    prevStatusRef.current = statusData.status;
-    if (statusData.status === "DONE") {
-      setDoneResult(statusData);
-      setPendingId(null);
-      void qc.invalidateQueries({ queryKey: ["video-history", uid] });
-    } else if (statusData.status === "FAILED") {
-      setVideoError(statusData.errorMessage ?? "Video generation failed.");
-      setPendingId(null);
-    }
-  }
-
-  const generateMut = useMutation({
-    mutationFn: () =>
-      apiJson<VideoGenerateResponse>("/video/generate", {
+    try {
+      // ── Step 1: Ground the prompt via backend (uses memories + references) ──
+      const ground = await apiJson<VideoGroundResponse>("/video/generate", {
         method: "POST",
         body: JSON.stringify({
           prompt,
@@ -467,28 +474,81 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
           numFrames,
           fps,
         }),
-      }),
-    onSuccess: (data) => {
-      setPendingId(data.id);
-      setDoneResult(null);
-      setVideoError(null);
-      prevStatusRef.current = "PENDING";
-    },
-    onError: (err: Error) => setVideoError(err.message),
-  });
+      });
 
-  const isGenerating = generateMut.isPending || !!pendingId;
-  const canGenerate = !!prompt.trim() && !isGenerating;
+      setGroundedPrompt(ground.groundedPrompt);
+      setStep("kaggle");
+
+      // ── Step 2: Call Kaggle API directly from browser (handles 1–3 min wait) ──
+      const kaggleRes = await fetch(KAGGLE_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: ground.groundedPrompt,
+          num_frames: numFrames,
+          fps,
+          num_inference_steps: 20,
+          guidance_scale: 6,
+        }),
+      });
+
+      if (!kaggleRes.ok) {
+        const errText = await kaggleRes.text().catch(() => kaggleRes.statusText);
+        throw new Error(`Kaggle API HTTP ${kaggleRes.status}: ${errText.slice(0, 200)}`);
+      }
+
+      const kaggleData: KaggleVideoResponse = await kaggleRes.json();
+      if (!kaggleData.success || !kaggleData.video_url) {
+        throw new Error(kaggleData.error ?? "Kaggle API did not return a video URL.");
+      }
+
+      setStep("saving");
+
+      // ── Step 3: Save result to backend DB ──
+      await apiJson<VideoCompleteResponse>("/video/complete", {
+        method: "POST",
+        body: JSON.stringify({ id: ground.id, resultUrl: kaggleData.video_url }),
+      });
+
+      setResultUrl(kaggleData.video_url);
+      setStep("done");
+      void qc.invalidateQueries({ queryKey: ["video-history", uid] });
+
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : "Video generation failed.");
+      setStep("error");
+    }
+  }
+
+  const isGenerating = step === "grounding" || step === "kaggle" || step === "saving";
+  const canGenerate = !!prompt.trim() && !!KAGGLE_API_URL && !isGenerating;
   const autoRefs = refsQuery.data?.references ?? [];
+
+  const stepLabel: Record<VideoStep, string> = {
+    idle: "Generate video",
+    grounding: "Grounding prompt from memories…",
+    kaggle: "Calling Kaggle — generating video…",
+    saving: "Saving to memory…",
+    done: "Generate video",
+    error: "Try again",
+  };
 
   return (
     <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-2">
       {/* LEFT */}
       <div className="space-y-5">
+
+        {!KAGGLE_API_URL && (
+          <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] p-4">
+            <p className="text-sm font-semibold text-amber-300">NEXT_PUBLIC_VIDEO_API_URL not set</p>
+            <p className="mt-1 text-xs text-amber-200/70">Add it to your frontend .env.local and redeploy.</p>
+          </div>
+        )}
+
         <div className="rounded-2xl border border-purple-500/20 bg-purple-500/[0.06] p-4">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">How it works</p>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--es-text-soft)]">
-            EchoSoul analyses visual references from your persona, builds a motion-aware grounded prompt using memories, then generates a video with CogVideoX on Colab. Generation takes 1–3 min.
+            EchoSoul analyses your persona&apos;s visual references and memories to ground the prompt, then your browser calls the Kaggle API directly — no server timeout. Heartbeat keeps the session alive.
           </p>
         </div>
 
@@ -498,7 +558,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
           {personas.length === 0 ? (
             <p className="text-sm text-[var(--es-text-soft)]">No personas yet.</p>
           ) : (
-            <PersonaSelector personas={personas} value={personaId} onChange={(v) => { setPersonaId(v); setDoneResult(null); }} />
+            <PersonaSelector personas={personas} value={personaId} onChange={(v) => { setPersonaId(v); setResultUrl(null); }} />
           )}
           {refsQuery.isLoading ? (
             <div className="flex gap-2">{[1,2,3].map(i => <div key={i} className="h-12 w-12 animate-pulse rounded-xl bg-white/10" />)}</div>
@@ -514,7 +574,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
               </div>
             </div>
           ) : personaId ? (
-            <p className="text-xs text-amber-300/70">No photos linked — video will be prompt-only.</p>
+            <p className="text-xs text-amber-300/70">No photos linked — video will use text memories only.</p>
           ) : null}
         </div>
 
@@ -563,18 +623,18 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
             </div>
           </div>
           <p className="text-[11px] text-[var(--es-text-faint)]">
-            Duration ≈ {Math.round(numFrames / fps)}s · Colab T4 takes 1–3 min to generate
+            Duration ≈ {Math.round(numFrames / fps)}s · Kaggle GPU takes 1–3 min
           </p>
         </div>
 
-        <button type="button" disabled={!canGenerate} onClick={() => generateMut.mutate()}
+        <button type="button" disabled={!canGenerate} onClick={handleGenerate}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-purple-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-purple-600/30 hover:bg-purple-500 disabled:opacity-40 transition">
           <IconVideo className="h-4 w-4" />
-          {isGenerating ? "Generating…" : "Generate video"}
+          {stepLabel[step]}
         </button>
 
         {videoError && (
-          <p className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
+          <p className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200 break-all">
             {videoError}
           </p>
         )}
@@ -584,39 +644,46 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
       <div className="space-y-6">
         {isGenerating ? (
           <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-white/[0.03] p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">
-                {pendingId ? "Generating video…" : "Grounding prompt…"}
-              </p>
-              {pendingId && (
-                <span className="text-[10px] text-[var(--es-text-faint)]">
-                  {statusQuery.data?.status ?? "PENDING"}
-                </span>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">
+              {step === "grounding" ? "Step 1 — Analysing memories & references…"
+                : step === "saving" ? "Step 3 — Saving to memory…"
+                : "Step 2 — CogVideoX generating on Kaggle…"}
+            </p>
+            <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/5" />
+            <div className="space-y-2">
+              {/* Step indicators */}
+              {(["grounding", "kaggle", "saving"] as const).map((s, i) => (
+                <div key={s} className="flex items-center gap-2">
+                  <div className={`h-2 w-2 rounded-full flex-shrink-0 ${
+                    step === s ? "bg-purple-400 animate-pulse"
+                    : (step === "kaggle" && s === "grounding") || (step === "saving" && s !== "saving") ? "bg-purple-600"
+                    : "bg-white/10"
+                  }`} />
+                  <span className={`text-[11px] ${step === s ? "text-purple-300" : "text-[var(--es-text-faint)]"}`}>
+                    {s === "grounding" ? "Ground prompt with memories" : s === "kaggle" ? "Call Kaggle GPU — generate video" : "Save to memory"}
+                  </span>
+                </div>
+              ))}
+              {groundedPrompt && step === "kaggle" && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-[10px] text-purple-400/70 hover:text-purple-300">View grounded prompt</summary>
+                  <p className="mt-1 rounded-xl bg-white/5 p-2 text-[10px] leading-relaxed text-[var(--es-text-faint)]">{groundedPrompt}</p>
+                </details>
               )}
             </div>
-            <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/5" />
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full w-1/2 animate-pulse rounded-full bg-purple-500/60" />
-                </div>
-                <span className="text-[11px] text-[var(--es-text-faint)]">CogVideoX running…</span>
-              </div>
-              <p className="text-[10px] text-[var(--es-text-faint)]">Polling every 5s · takes 1–3 min</p>
-            </div>
           </div>
-        ) : doneResult?.resultUrl ? (
+        ) : resultUrl ? (
           <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-white/[0.03] p-5">
             <div className="flex items-center justify-between">
               <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">Generated</p>
-              <a href={doneResult.resultUrl} target="_blank" rel="noreferrer" className="text-xs text-purple-400 hover:text-purple-300">Open ↗</a>
+              <a href={resultUrl} target="_blank" rel="noreferrer" className="text-xs text-purple-400 hover:text-purple-300">Open ↗</a>
             </div>
-            <video src={doneResult.resultUrl} controls autoPlay loop muted
+            <video src={resultUrl} controls autoPlay loop muted
               className="w-full rounded-2xl object-contain bg-black max-h-72" />
-            {doneResult.groundedPrompt && (
+            {groundedPrompt && (
               <details className="group">
                 <summary className="cursor-pointer text-xs font-semibold text-purple-400 hover:text-purple-300">View grounded prompt</summary>
-                <p className="mt-2 rounded-xl bg-white/5 p-3 text-[11px] leading-relaxed text-[var(--es-text-soft)]">{doneResult.groundedPrompt}</p>
+                <p className="mt-2 rounded-xl bg-white/5 p-3 text-[11px] leading-relaxed text-[var(--es-text-soft)]">{groundedPrompt}</p>
               </details>
             )}
           </div>
@@ -624,7 +691,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
           <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--es-border)] text-center">
             <IconVideo className="mb-3 h-10 w-10 text-[var(--es-text-faint)]" />
             <p className="text-sm font-medium text-[var(--es-text-soft)]">Your generated video will appear here</p>
-            <p className="mt-1 text-xs text-[var(--es-text-faint)]">Memory-grounded · CogVideoX</p>
+            <p className="mt-1 text-xs text-[var(--es-text-faint)]">Memory-grounded · CogVideoX on Kaggle</p>
           </div>
         )}
 
@@ -637,7 +704,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
                   {item.resultUrl ? (
                     <video src={item.resultUrl} controls loop muted className="w-full aspect-video object-contain bg-black" />
                   ) : (
-                    <div className="w-full aspect-video bg-white/5 flex flex-col items-center justify-center gap-1">
+                    <div className="w-full aspect-video bg-white/5 flex items-center justify-center">
                       <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">{item.status}</span>
                     </div>
                   )}
