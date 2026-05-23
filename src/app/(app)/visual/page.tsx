@@ -28,14 +28,6 @@ interface VideoGroundResponse {
   createdAt: string;
 }
 
-/** Returned by POST /video/complete (after Kaggle finishes) */
-interface VideoCompleteResponse {
-  id: string;
-  status: "DONE";
-  resultUrl: string;
-  groundedPrompt?: string;
-  createdAt: string;
-}
 
 interface VideoHistoryItem {
   id: string;
@@ -657,7 +649,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
             <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/5" />
             <div className="space-y-2">
               {/* Step indicators */}
-              {(["grounding", "kaggle", "saving"] as const).map((s, i) => (
+              {(["grounding", "kaggle", "saving"] as const).map((s, _i) => (
                 <div key={s} className="flex items-center gap-2">
                   <div className={`h-2 w-2 rounded-full flex-shrink-0 ${
                     step === s ? "bg-purple-400 animate-pulse"
