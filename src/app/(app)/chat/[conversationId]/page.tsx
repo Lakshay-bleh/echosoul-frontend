@@ -287,6 +287,133 @@ function TypingDots() {
   );
 }
 
+// ── Generation intent detection ───────────────────────────────────────────────
+
+type GenType = "image" | "video";
+type GenCardStatus = "generating" | "done" | "error";
+
+interface GenCard {
+  localId: string;
+  type: GenType;
+  status: GenCardStatus;
+  prompt: string;
+  resultUrl?: string;
+  resultB64?: string;
+  errorMsg?: string;
+  jobId?: string;
+}
+
+function detectGenerationIntent(text: string): GenType | null {
+  const lower = text.toLowerCase();
+  const videoPatterns = [
+    /\b(?:make|create|generate|produce|render)\s+(?:a\s+|an\s+)?video\b/,
+    /\bvideo\s+(?:of|about|showing|with|for)\b/,
+    /\banimate\s+(?:this|that|a|an|me|my)?\b/,
+    /\banimation\s+of\b/,
+    /\bcreate\s+(?:a\s+)?(?:short\s+)?clip\b/,
+  ];
+  const imagePatterns = [
+    /\b(?:make|create|generate|draw|paint|show|give)\s+(?:me\s+)?(?:a\s+|an\s+)?(?:image|photo|picture|pic|illustration|portrait|painting|drawing|artwork)\b/,
+    /\b(?:image|photo|picture|pic|illustration|portrait)\s+of\b/,
+    /\bgenerate\s+(?:a\s+|an\s+)?(?:image|photo|picture|pic)\b/,
+    /\bdraw\s+(?:me\s+)?(?:a\s+|an\s+)/,
+  ];
+  for (const p of videoPatterns) {
+    if (p.test(lower)) return "video";
+  }
+  for (const p of imagePatterns) {
+    if (p.test(lower)) return "image";
+  }
+  return null;
+}
+
+function IconSpinner({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden
+    >
+      <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+    </svg>
+  );
+}
+
+function GenCardBubble({ card }: { card: GenCard }) {
+  const videoSrc =
+    card.resultUrl ??
+    (card.resultB64 ? `data:video/mp4;base64,${card.resultB64}` : undefined);
+
+  return (
+    <div className="es-fade-up flex justify-start gap-3">
+      <div
+        aria-hidden
+        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base"
+        style={{
+          background:
+            "linear-gradient(135deg, var(--es-brand-1), var(--es-brand-3))",
+        }}
+      >
+        {card.type === "video" ? "🎬" : "🖼️"}
+      </div>
+      <div className="max-w-[min(92%,46rem)]">
+        {card.status === "generating" ? (
+          <div
+            className="es-card flex items-center gap-3 rounded-2xl rounded-bl-md px-5 py-4"
+            style={{ minWidth: 260 }}
+          >
+            <IconSpinner className="h-5 w-5 shrink-0 animate-spin text-[var(--es-brand-2)]" />
+            <div>
+              <p className="text-[13px] font-medium text-[var(--es-text)]">
+                {card.type === "video"
+                  ? "Generating video…"
+                  : "Generating image…"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--es-text-muted)]">
+                {card.type === "video"
+                  ? "This may take 5–10 min on the GPU."
+                  : "Just a moment…"}
+              </p>
+              <p className="mt-1 max-w-xs truncate text-[10px] italic text-[var(--es-text-faint)]">
+                &ldquo;{card.prompt.slice(0, 80)}
+                {card.prompt.length > 80 ? "…" : ""}&rdquo;
+              </p>
+            </div>
+          </div>
+        ) : card.status === "error" ? (
+          <div className="es-card rounded-2xl rounded-bl-md px-4 py-2.5 text-sm text-rose-300">
+            {card.type === "video" ? "Video" : "Image"} generation failed
+            {card.errorMsg ? `: ${card.errorMsg}` : "."}
+          </div>
+        ) : card.type === "video" && videoSrc ? (
+          <div className="overflow-hidden rounded-2xl rounded-bl-md shadow">
+            <video
+              src={videoSrc}
+              controls
+              autoPlay
+              loop
+              playsInline
+              className="block max-h-80 max-w-full"
+            />
+          </div>
+        ) : card.type === "image" && card.resultUrl ? (
+          <div className="overflow-hidden rounded-2xl rounded-bl-md shadow">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={card.resultUrl}
+              alt={card.prompt}
+              className="block max-h-96 max-w-full object-cover"
+            />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function dateBucket(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "Earlier";
@@ -376,6 +503,11 @@ export default function ChatPage() {
   const [attachBusy, setAttachBusy] = useState(false);
   const [attachError, setAttachError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Inline generation cards (image / video triggered from chat)
+  const [genCards, setGenCards] = useState<GenCard[]>([]);
+  const genPollRefs = useRef<
+    Map<string, { interval: ReturnType<typeof setInterval>; timeout: ReturnType<typeof setTimeout> }>
+  >(new Map());
 
   useEffect(() => {
     draftRef.current = draft;
@@ -590,6 +722,8 @@ export default function ChatPage() {
     sendMutation.isPending,
     sendMutation.isSuccess,
     resendMutation.isSuccess,
+    genCards.length,
+    genCards,
   ]);
 
   // Autosize textarea (1–6 rows)
@@ -709,6 +843,135 @@ export default function ChatPage() {
     }
   }
 
+  // Clean up polling timers on unmount
+  useEffect(() => {
+    return () => {
+      genPollRefs.current.forEach(({ interval, timeout }) => {
+        clearInterval(interval);
+        clearTimeout(timeout);
+      });
+    };
+  }, []);
+
+  // ── Inline generation helpers ───────────────────────────────────────────────
+
+  function pollVideoStatus(localId: string, jobId: string) {
+    const interval = setInterval(async () => {
+      try {
+        const data = await apiJson<{
+          id: string;
+          status: string;
+          resultUrl?: string;
+          resultB64?: string;
+          errorMessage?: string;
+        }>(`/video/status/${jobId}`, { method: "GET" });
+
+        if (data.status === "DONE") {
+          clearInterval(interval);
+          clearTimeout(refs.timeout);
+          genPollRefs.current.delete(localId);
+          setGenCards((prev) =>
+            prev.map((c) =>
+              c.localId === localId
+                ? {
+                    ...c,
+                    status: "done" as const,
+                    resultUrl: data.resultUrl,
+                    resultB64: data.resultB64,
+                  }
+                : c,
+            ),
+          );
+        } else if (data.status === "FAILED") {
+          clearInterval(interval);
+          clearTimeout(refs.timeout);
+          genPollRefs.current.delete(localId);
+          setGenCards((prev) =>
+            prev.map((c) =>
+              c.localId === localId
+                ? {
+                    ...c,
+                    status: "error" as const,
+                    errorMsg: data.errorMessage ?? "Generation failed.",
+                  }
+                : c,
+            ),
+          );
+        }
+      } catch {
+        /* non-fatal poll error — keep retrying */
+      }
+    }, 5_000);
+
+    const timeout = setTimeout(() => {
+      clearInterval(interval);
+      genPollRefs.current.delete(localId);
+      setGenCards((prev) =>
+        prev.map((c) =>
+          c.localId === localId && c.status === "generating"
+            ? { ...c, status: "error" as const, errorMsg: "Timed out." }
+            : c,
+        ),
+      );
+    }, 900_000); // 15-min cap
+
+    const refs = { interval, timeout };
+    genPollRefs.current.set(localId, refs);
+  }
+
+  async function triggerGeneration(
+    localId: string,
+    type: GenType,
+    prompt: string,
+  ) {
+    try {
+      if (type === "image") {
+        const res = await apiJson<{ imageUrl: string }>("/visual/generate", {
+          method: "POST",
+          body: JSON.stringify({
+            prompt,
+            ...(personaId ? { personaId } : {}),
+          }),
+        });
+        setGenCards((prev) =>
+          prev.map((c) =>
+            c.localId === localId
+              ? { ...c, status: "done" as const, resultUrl: res.imageUrl }
+              : c,
+          ),
+        );
+      } else {
+        const res = await apiJson<{ id: string; status: string }>(
+          "/video/generate",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              prompt,
+              numFrames: 16,
+              fps: 8,
+              ...(personaId ? { personaId } : {}),
+            }),
+          },
+        );
+        setGenCards((prev) =>
+          prev.map((c) =>
+            c.localId === localId ? { ...c, jobId: res.id } : c,
+          ),
+        );
+        pollVideoStatus(localId, res.id);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Generation failed.";
+      setGenCards((prev) =>
+        prev.map((c) =>
+          c.localId === localId
+            ? { ...c, status: "error" as const, errorMsg: msg }
+            : c,
+        ),
+      );
+    }
+  }
+
   function closeFeedback() {
     const ss = getSessionStorage();
     try {
@@ -725,6 +988,18 @@ export default function ChatPage() {
     if (!text || aiBusy) return;
     setSendError(null);
     setDraft("");
+
+    // Detect image / video generation intent — fire in parallel with chat reply
+    const genIntent = detectGenerationIntent(text);
+    if (genIntent) {
+      const localId = `gen-${Date.now()}`;
+      setGenCards((prev) => [
+        ...prev,
+        { localId, type: genIntent, status: "generating", prompt: text },
+      ]);
+      void triggerGeneration(localId, genIntent, text);
+    }
+
     try {
       await sendMutation.mutateAsync(text);
     } catch (err) {
@@ -1079,6 +1354,10 @@ export default function ChatPage() {
               );
             });
           })()}
+          {/* Inline generation cards (image / video from chat intent) */}
+          {genCards.map((card) => (
+            <GenCardBubble key={card.localId} card={card} />
+          ))}
           {sendMutation.isPending ||
           resendMutation.isPending ||
           retryMutation.isPending ? (
