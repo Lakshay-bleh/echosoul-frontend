@@ -465,7 +465,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
 
     try {
       // ── Step 1: Ground the prompt via backend (uses memories + references) ──
-      const ground = await apiJson<VideoGroundResponse>("/video/generate", {
+      const groundRes = await apiFetch("/video/generate", {
         method: "POST",
         body: JSON.stringify({
           prompt,
@@ -474,7 +474,12 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
           numFrames,
           fps,
         }),
-      });
+      }, { timeoutMs: 60_000 });
+      if (!groundRes.ok) {
+        const msg = await groundRes.text().catch(() => groundRes.statusText);
+        throw new Error(msg.slice(0, 300));
+      }
+      const ground: VideoGroundResponse = await groundRes.json();
 
       setGroundedPrompt(ground.groundedPrompt);
       setStep("kaggle");
@@ -505,10 +510,10 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
       setStep("saving");
 
       // ── Step 3: Save result to backend DB ──
-      await apiJson<VideoCompleteResponse>("/video/complete", {
+      await apiFetch("/video/complete", {
         method: "POST",
         body: JSON.stringify({ id: ground.id, resultUrl: kaggleData.video_url }),
-      });
+      }, { timeoutMs: 20_000 });
 
       setResultUrl(kaggleData.video_url);
       setStep("done");
