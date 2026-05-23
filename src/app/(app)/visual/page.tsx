@@ -6,7 +6,7 @@
 
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { apiJson, apiFetch } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
@@ -40,14 +40,15 @@ interface VideoHistoryItem {
   createdAt: string;
 }
 
-/** Shape returned by Kaggle CogVideoX API */
-interface KaggleVideoResponse {
-  success: boolean;
-  video_url?: string;
-  error?: string;
+/** Shape returned by GET /video/status/:id */
+interface VideoStatusResponse {
+  id: string;
+  status: string;
+  resultUrl?: string;
+  groundedPrompt?: string;
+  errorMessage?: string;
+  createdAt: string;
 }
-
-const KAGGLE_API_URL = process.env.NEXT_PUBLIC_VIDEO_API_URL ?? "";
 
 // ── Constants ───────────────────────────────────────────────────────────────
 
@@ -403,7 +404,7 @@ function ImageTab({ personas, uid }: { personas: Persona[]; uid: string | null }
 
 // ── Video Tab ───────────────────────────────────────────────────────────────
 
-type VideoStep = "idle" | "grounding" | "kaggle" | "saving" | "done" | "error";
+type VideoStep = "idle" | "grounding" | "polling" | "done" | "error";
 
 function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }) {
   const qc = useQueryClient();
@@ -417,6 +418,8 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
   const [groundedPrompt, setGroundedPrompt] = useState<string | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Reference preview (same as image tab)
   const refsQuery = useQuery({
@@ -433,15 +436,49 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
     staleTime: 15_000,
   });
 
+  // Clear interval + timeout on unmount
+  useEffect(() => () => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    if (pollTimeoutRef.current) clearTimeout(pollTimeoutRef.current);
+  }, []);
+
+  function stopPolling() {
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    if (pollTimeoutRef.current) { clearTimeout(pollTimeoutRef.current); pollTimeoutRef.current = null; }
+  }
+
+  async function pollStatus(jobId: string) {
+    try {
+      const res = await apiFetch(`/video/status/${jobId}`, { method: "GET" }, { timeoutMs: 10_000 });
+      if (!res.ok) return; // silently retry on transient error
+      const data = (await res.json()) as VideoStatusResponse;
+
+      if (data.status === "DONE" && data.resultUrl) {
+        stopPolling();
+        setResultUrl(data.resultUrl);
+        setStep("done");
+        void qc.invalidateQueries({ queryKey: ["video-history", uid] });
+      } else if (data.status === "FAILED") {
+        stopPolling();
+        setVideoError(data.errorMessage ?? "Video generation failed on the GPU.");
+        setStep("error");
+      }
+      // PENDING / PROCESSING → keep polling
+    } catch {
+      // network hiccup — keep polling silently
+    }
+  }
+
   async function handleGenerate() {
-    if (!prompt.trim() || !KAGGLE_API_URL) return;
+    if (!prompt.trim()) return;
+    stopPolling();
     setStep("grounding");
     setVideoError(null);
     setResultUrl(null);
     setGroundedPrompt(null);
 
     try {
-      // ── Step 1: Ground the prompt via backend (uses memories + references) ──
+      // ── Step 1: Ground prompt + auto-trigger Kaggle notebook via backend ──
       const groundRes = await apiFetch("/video/generate", {
         method: "POST",
         body: JSON.stringify({
@@ -451,7 +488,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
           numFrames,
           fps,
         }),
-      }, { timeoutMs: 180_000 });
+      }, { timeoutMs: 30_000 });
       if (!groundRes.ok) {
         const msg = await groundRes.text().catch(() => groundRes.statusText);
         throw new Error(msg.slice(0, 300));
@@ -459,42 +496,16 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
       const ground: VideoGroundResponse = await groundRes.json();
 
       setGroundedPrompt(ground.groundedPrompt);
-      setStep("kaggle");
+      setStep("polling");
 
-      // ── Step 2: Call Kaggle API directly from browser (handles 1–3 min wait) ──
-      const kaggleRes = await fetch(KAGGLE_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: ground.groundedPrompt,
-          num_frames: numFrames,
-          fps,
-          num_inference_steps: 20,
-          guidance_scale: 6,
-        }),
-      });
-
-      if (!kaggleRes.ok) {
-        const errText = await kaggleRes.text().catch(() => kaggleRes.statusText);
-        throw new Error(`Kaggle API HTTP ${kaggleRes.status}: ${errText.slice(0, 200)}`);
-      }
-
-      const kaggleData: KaggleVideoResponse = await kaggleRes.json();
-      if (!kaggleData.success || !kaggleData.video_url) {
-        throw new Error(kaggleData.error ?? "Kaggle API did not return a video URL.");
-      }
-
-      setStep("saving");
-
-      // ── Step 3: Save result to backend DB ──
-      await apiFetch("/video/complete", {
-        method: "POST",
-        body: JSON.stringify({ id: ground.id, resultUrl: kaggleData.video_url }),
-      }, { timeoutMs: 20_000 });
-
-      setResultUrl(kaggleData.video_url);
-      setStep("done");
-      void qc.invalidateQueries({ queryKey: ["video-history", uid] });
+      // ── Step 2: Poll DB status every 5 s — notebook writes result directly ──
+      pollRef.current = setInterval(() => void pollStatus(ground.id), 5_000);
+      // 6-minute hard cap — notebook may still be booting when first triggered
+      pollTimeoutRef.current = setTimeout(() => {
+        stopPolling();
+        setVideoError("Video generation timed out after 6 minutes. The Kaggle notebook may still be starting — try again in a moment.");
+        setStep("error");
+      }, 360_000);
 
     } catch (err) {
       setVideoError(err instanceof Error ? err.message : "Video generation failed.");
@@ -502,15 +513,14 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
     }
   }
 
-  const isGenerating = step === "grounding" || step === "kaggle" || step === "saving";
-  const canGenerate = !!prompt.trim() && !!KAGGLE_API_URL && !isGenerating;
+  const isGenerating = step === "grounding" || step === "polling";
+  const canGenerate = !!prompt.trim() && !isGenerating;
   const autoRefs = refsQuery.data?.references ?? [];
 
   const stepLabel: Record<VideoStep, string> = {
     idle: "Generate video",
     grounding: "Grounding prompt from memories…",
-    kaggle: "Calling Kaggle — generating video…",
-    saving: "Saving to memory…",
+    polling: "Waiting for GPU (~1–3 min)…",
     done: "Generate video",
     error: "Try again",
   };
@@ -520,17 +530,10 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
       {/* LEFT */}
       <div className="space-y-5">
 
-        {!KAGGLE_API_URL && (
-          <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] p-4">
-            <p className="text-sm font-semibold text-amber-300">NEXT_PUBLIC_VIDEO_API_URL not set</p>
-            <p className="mt-1 text-xs text-amber-200/70">Add it to your frontend .env.local and redeploy.</p>
-          </div>
-        )}
-
         <div className="rounded-2xl border border-purple-500/20 bg-purple-500/[0.06] p-4">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">How it works</p>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--es-text-soft)]">
-            EchoSoul analyses your persona&apos;s visual references and memories to ground the prompt, then your browser calls the Kaggle API directly — no server timeout. Heartbeat keeps the session alive.
+            EchoSoul grounds the prompt using your persona&apos;s memories, then wakes the Kaggle GPU notebook automatically. The notebook picks up the job, generates the video with CogVideoX, and saves it — you&apos;ll see it appear here when ready (1–3 min).
           </p>
         </div>
 
@@ -627,26 +630,24 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
         {isGenerating ? (
           <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-white/[0.03] p-5">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">
-              {step === "grounding" ? "Step 1 — Analysing memories & references…"
-                : step === "saving" ? "Step 3 — Saving to memory…"
-                : "Step 2 — CogVideoX generating on Kaggle…"}
+              {step === "grounding" ? "Step 1 — Grounding prompt from memories…" : "Step 2 — Kaggle GPU generating video…"}
             </p>
             <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/5" />
             <div className="space-y-2">
               {/* Step indicators */}
-              {(["grounding", "kaggle", "saving"] as const).map((s, _i) => (
+              {(["grounding", "polling"] as const).map((s) => (
                 <div key={s} className="flex items-center gap-2">
                   <div className={`h-2 w-2 rounded-full flex-shrink-0 ${
                     step === s ? "bg-purple-400 animate-pulse"
-                    : (step === "kaggle" && s === "grounding") || (step === "saving" && s !== "saving") ? "bg-purple-600"
+                    : step === "polling" && s === "grounding" ? "bg-purple-600"
                     : "bg-white/10"
                   }`} />
                   <span className={`text-[11px] ${step === s ? "text-purple-300" : "text-[var(--es-text-faint)]"}`}>
-                    {s === "grounding" ? "Ground prompt with memories" : s === "kaggle" ? "Call Kaggle GPU — generate video" : "Save to memory"}
+                    {s === "grounding" ? "Ground prompt with memories" : "Kaggle GPU — CogVideoX generating (1–3 min)"}
                   </span>
                 </div>
               ))}
-              {groundedPrompt && step === "kaggle" && (
+              {groundedPrompt && step === "polling" && (
                 <details className="mt-1">
                   <summary className="cursor-pointer text-[10px] text-purple-400/70 hover:text-purple-300">View grounded prompt</summary>
                   <p className="mt-1 rounded-xl bg-white/5 p-2 text-[10px] leading-relaxed text-[var(--es-text-faint)]">{groundedPrompt}</p>
