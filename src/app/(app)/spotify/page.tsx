@@ -1,10 +1,15 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRef, useState } from "react";
 import { apiJson } from "@/lib/api";
+import {
+  useSpotifyWebPlayer,
+  type WebPlayerState,
+  type WebPlayerTrack,
+} from "@/hooks/use-spotify-web-player";
 import type { Persona, SpotifyIntegrationStatus } from "@/types/api";
 
 // ── API types ──────────────────────────────────────────────────────────────────
@@ -27,7 +32,8 @@ type SpotifyTrack = {
   explicit: boolean;
   external_urls: { spotify: string };
 };
-type PlayerState = {
+/** REST API polling state — used as fallback when SDK isn't active. */
+type ApiPlayerState = {
   is_playing: boolean;
   progress_ms: number;
   item: SpotifyTrack | null;
@@ -35,6 +41,7 @@ type PlayerState = {
   shuffle_state: boolean;
   repeat_state: "off" | "track" | "context";
 } | null;
+
 type SearchResults = {
   tracks?: { items: SpotifyTrack[] };
   albums?: { items: SpotifyAlbum[] };
@@ -44,18 +51,45 @@ type SavedTracksPage = { items: Array<{ added_at: string; track: SpotifyTrack }>
 type RecentlyPlayed = { items: Array<{ played_at: string; track: SpotifyTrack }> };
 type Tab = "search" | "library" | "recent";
 
+// ── Helpers ────────────────────────────────────────────────────────────────────
+
 function msToTime(ms: number) {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function imgAt(images: SpotifyImage[] | Array<{ url: string }> | undefined | null, size: "sm" | "md" | "lg" = "md") {
+function imgAt(
+  images: SpotifyImage[] | Array<{ url: string }> | undefined | null,
+  size: "sm" | "md" | "lg" = "md",
+) {
   if (!images?.length) return "";
   const idx = size === "sm" ? 2 : size === "md" ? 1 : 0;
   return (images[idx] ?? images[0])?.url ?? "";
 }
 
-// ── Main page ──────────────────────────────────────────────────────────────────
+/** Convert SDK WebPlayerTrack → SpotifyTrack shape for unified rendering. */
+function sdkTrackToSpotify(t: WebPlayerTrack): SpotifyTrack {
+  return {
+    id: t.id ?? "",
+    name: t.name,
+    uri: t.uri,
+    duration_ms: t.duration_ms,
+    artists: t.artists.map((a) => ({ id: a.uri, name: a.name, uri: a.uri })),
+    album: {
+      id: t.album.uri,
+      name: t.album.name,
+      uri: t.album.uri,
+      images: t.album.images.map((img) => ({ url: img.url, width: null, height: null })),
+      artists: [],
+      release_date: "",
+      total_tracks: 0,
+    },
+    explicit: false,
+    external_urls: { spotify: "" },
+  };
+}
+
+// ── Root page ─────────────────────────────────────────────────────────────────
 
 export default function SpotifyPage() {
   const status = useQuery({
@@ -67,7 +101,9 @@ export default function SpotifyPage() {
   if (status.isLoading) {
     return (
       <div className="mx-auto max-w-4xl space-y-3 py-12">
-        {[1, 2, 3].map((i) => <div key={i} className="es-card h-16 animate-pulse rounded-2xl" />)}
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="es-card h-16 animate-pulse rounded-2xl" />
+        ))}
       </div>
     );
   }
@@ -75,12 +111,23 @@ export default function SpotifyPage() {
   if (!status.data?.connected) {
     return (
       <div className="mx-auto max-w-2xl py-16 text-center">
+        <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-[#1DB954]/10">
+          <svg viewBox="0 0 24 24" fill="#1DB954" className="h-10 w-10">
+            <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+          </svg>
+        </div>
         <h1 className="text-2xl font-semibold text-[var(--es-text)]">Connect Spotify</h1>
         <p className="mt-2 text-sm text-[var(--es-text-soft)]">
-          Link your Spotify account to search, play music, and add songs to persona memories.
+          Link your Spotify account to play music directly in this browser, search tracks, and save songs to memories.
         </p>
-        <Link href="/settings" className="es-btn-brand mt-6 inline-block rounded-full px-6 py-2.5 text-sm font-semibold text-white">
-          Go to Settings
+        <p className="mt-1 text-xs text-[var(--es-text-muted)]">
+          Requires Spotify Premium for in-browser playback.
+        </p>
+        <Link
+          href="/settings"
+          className="mt-6 inline-block rounded-full bg-[#1DB954] px-7 py-3 text-sm font-semibold text-black shadow-lg transition hover:bg-[#1ed760]"
+        >
+          Connect in Settings →
         </Link>
       </div>
     );
@@ -89,7 +136,7 @@ export default function SpotifyPage() {
   return <SpotifyApp status={status.data} />;
 }
 
-// ── Scope error helper ─────────────────────────────────────────────────────────
+// ── Scope / Premium warnings ───────────────────────────────────────────────────
 
 function ScopeError() {
   return (
@@ -106,7 +153,19 @@ function ScopeError() {
   );
 }
 
-// ── App shell ──────────────────────────────────────────────────────────────────
+function PremiumBanner({ error }: { error: string }) {
+  return (
+    <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+      <p className="font-medium">Spotify Premium required for in-browser playback</p>
+      <p className="mt-0.5 text-xs text-amber-200/80">{error}</p>
+      <p className="mt-1 text-xs text-amber-200/70">
+        You can still control playback on other devices (phone, desktop app).
+      </p>
+    </div>
+  );
+}
+
+// ── App shell ─────────────────────────────────────────────────────────────────
 
 function SpotifyApp({ status }: { status: SpotifyIntegrationStatus }) {
   const [tab, setTab] = useState<Tab>("search");
@@ -114,41 +173,131 @@ function SpotifyApp({ status }: { status: SpotifyIntegrationStatus }) {
   const [addingTrack, setAddingTrack] = useState<SpotifyTrack | null>(null);
   const qc = useQueryClient();
 
-  const player = useQuery({
+  // ── Web Playback SDK ────────────────────────────────────────────────────────
+  const sdk = useSpotifyWebPlayer(true);
+
+  // Auto-transfer playback to the browser device once the SDK is ready
+  const transferredRef = useRef(false);
+  useEffect(() => {
+    if (!sdk.isReady || !sdk.deviceId || transferredRef.current) return;
+    transferredRef.current = true;
+    // Transfer playback silently — if nothing is playing it just registers the device
+    apiJson("/integrations/spotify/player/device", {
+      method: "PUT",
+      body: JSON.stringify({ deviceId: sdk.deviceId }),
+    }).catch(() => {
+      /* non-fatal — device will still appear in device list */
+    });
+  }, [sdk.isReady, sdk.deviceId]);
+
+  // Reset the transfer flag when device disconnects so it re-transfers on reconnect
+  useEffect(() => {
+    if (!sdk.isReady) transferredRef.current = false;
+  }, [sdk.isReady]);
+
+  // ── REST API polling (fallback / for external devices) ────────────────────
+  const apiPlayer = useQuery({
     queryKey: ["spotify-player"],
-    queryFn: () => apiJson<PlayerState>("/integrations/spotify/player"),
-    refetchInterval: 4_000,
+    queryFn: () => apiJson<ApiPlayerState>("/integrations/spotify/player"),
+    // Only poll when SDK isn't actively playing
+    refetchInterval: sdk.playerState && !sdk.playerState.paused ? false : 4_000,
     staleTime: 3_000,
   });
 
-  const ps = player.data ?? null;
+  // ── Merged player state ───────────────────────────────────────────────────
+  // SDK state wins when it's available (no polling lag)
+  const effectiveTrack: SpotifyTrack | null = useMemo(() => {
+    if (sdk.playerState?.track_window?.current_track) {
+      return sdkTrackToSpotify(sdk.playerState.track_window.current_track);
+    }
+    return apiPlayer.data?.item ?? null;
+  }, [sdk.playerState, apiPlayer.data]);
+
+  const isPlaying = sdk.playerState
+    ? !sdk.playerState.paused
+    : (apiPlayer.data?.is_playing ?? false);
+
+  const progressMs = sdk.playerState?.position ?? apiPlayer.data?.progress_ms ?? 0;
+  const durationMs = effectiveTrack?.duration_ms ?? 0;
+  const volumePct = apiPlayer.data?.device?.volume_percent ?? 50;
+
+  const deviceLabel = sdk.isReady
+    ? "EchoSoul Web Player"
+    : (apiPlayer.data?.device?.name ?? null);
 
   return (
-    <div className="mx-auto max-w-5xl pb-20">
+    <div className="mx-auto max-w-5xl pb-28">
+      {/* Header */}
       <header className="mb-5 flex items-center justify-between">
         <div>
-          <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-text)]">Back</Link>
+          <Link href="/dashboard" className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-text)]">
+            ← Back
+          </Link>
           <h1 className="es-text-gradient mt-2 text-2xl font-semibold tracking-tight">Spotify</h1>
-          <p className="text-xs text-[var(--es-text-muted)]">{status.displayName ?? status.spotifyUserId}</p>
+          <p className="text-xs text-[var(--es-text-muted)]">
+            {status.displayName ?? status.spotifyUserId}
+          </p>
         </div>
-        {ps?.device && (
-          <div className="flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-300">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
-            {ps.device.name}
+        {/* Active device badge */}
+        {deviceLabel && (
+          <div className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] ${
+            sdk.isReady
+              ? "border-[#1DB954]/30 bg-[#1DB954]/10 text-[#1DB954]"
+              : "border-[var(--es-border)] bg-white/5 text-[var(--es-text-muted)]"
+          }`}>
+            {sdk.isReady ? (
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3">
+                <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0z"/>
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3">
+                <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+              </svg>
+            )}
+            {sdk.isReady ? "Playing in browser" : deviceLabel}
           </div>
         )}
       </header>
 
-      <NowPlayingCard ps={ps} onAddToMemory={setAddingTrack} onRefresh={() => qc.invalidateQueries({ queryKey: ["spotify-player"] })} />
+      {/* Premium / error banners */}
+      {sdk.isPremiumRequired && sdk.error && (
+        <div className="mb-4">
+          <PremiumBanner error={sdk.error} />
+        </div>
+      )}
+      {sdk.error && !sdk.isPremiumRequired && (
+        <div className="mb-4 rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+          {sdk.error}
+        </div>
+      )}
 
+      {/* Now Playing card */}
+      <NowPlayingCard
+        track={effectiveTrack}
+        isPlaying={isPlaying}
+        progressMs={progressMs}
+        durationMs={durationMs}
+        volumePct={volumePct}
+        sdkReady={sdk.isReady}
+        sdkPlayer={sdk.player}
+        deviceId={sdk.deviceId}
+        onAddToMemory={setAddingTrack}
+        onApiRefresh={() => void qc.invalidateQueries({ queryKey: ["spotify-player"] })}
+      />
+
+      {/* Tabs */}
       <nav className="mt-5 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
         {(["search", "library", "recent"] as Tab[]).map((t) => (
-          <button key={t} type="button" onClick={() => { setTab(t); setSelectedAlbum(null); }}
+          <button
+            key={t}
+            type="button"
+            onClick={() => { setTab(t); setSelectedAlbum(null); }}
             className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition ${
               tab === t
-                ? "es-btn-brand text-white"
+                ? "bg-[#1DB954] text-black"
                 : "border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
-            }`}>
+            }`}
+          >
             {t === "search" ? "Search" : t === "library" ? "My Library" : "Recently Played"}
           </button>
         ))}
@@ -156,17 +305,28 @@ function SpotifyApp({ status }: { status: SpotifyIntegrationStatus }) {
 
       <div className="mt-4">
         {selectedAlbum ? (
-          <AlbumView album={selectedAlbum} onBack={() => setSelectedAlbum(null)} onAddToMemory={setAddingTrack} />
+          <AlbumView
+            album={selectedAlbum}
+            deviceId={sdk.deviceId}
+            onBack={() => setSelectedAlbum(null)}
+            onAddToMemory={setAddingTrack}
+          />
         ) : tab === "search" ? (
-          <SearchPanel onAlbum={setSelectedAlbum} onAddToMemory={setAddingTrack} />
+          <SearchPanel
+            deviceId={sdk.deviceId}
+            onAlbum={setSelectedAlbum}
+            onAddToMemory={setAddingTrack}
+          />
         ) : tab === "library" ? (
-          <LibraryPanel onAddToMemory={setAddingTrack} />
+          <LibraryPanel deviceId={sdk.deviceId} onAddToMemory={setAddingTrack} />
         ) : (
-          <RecentPanel onAddToMemory={setAddingTrack} />
+          <RecentPanel deviceId={sdk.deviceId} onAddToMemory={setAddingTrack} />
         )}
       </div>
 
-      {addingTrack && <AddToMemoryModal track={addingTrack} onClose={() => setAddingTrack(null)} />}
+      {addingTrack && (
+        <AddToMemoryModal track={addingTrack} onClose={() => setAddingTrack(null)} />
+      )}
     </div>
   );
 }
@@ -174,59 +334,134 @@ function SpotifyApp({ status }: { status: SpotifyIntegrationStatus }) {
 // ── Now Playing card ───────────────────────────────────────────────────────────
 
 function NowPlayingCard({
-  ps,
+  track,
+  isPlaying,
+  progressMs,
+  durationMs,
+  volumePct,
+  sdkReady,
+  sdkPlayer,
+  deviceId,
   onAddToMemory,
-  onRefresh,
+  onApiRefresh,
 }: {
-  ps: PlayerState;
+  track: SpotifyTrack | null;
+  isPlaying: boolean;
+  progressMs: number;
+  durationMs: number;
+  volumePct: number;
+  sdkReady: boolean;
+  sdkPlayer: import("@/hooks/use-spotify-web-player").SpotifyPlayerInstance | null;
+  deviceId: string | null;
   onAddToMemory: (t: SpotifyTrack) => void;
-  onRefresh: () => void;
+  onApiRefresh: () => void;
 }) {
+  const pct = durationMs > 0 ? (progressMs / durationMs) * 100 : 0;
+
+  // ── SDK-direct controls (instant, no API round-trip) ─────────────────────
+  const [sdkBusy, setSdkBusy] = useState(false);
+
+  async function sdkCmd(fn: () => Promise<void>) {
+    if (sdkBusy) return;
+    setSdkBusy(true);
+    try { await fn(); } finally { setSdkBusy(false); }
+  }
+
+  // ── API controls (fallback when SDK isn't the active device) ─────────────
   const play = useMutation({
-    mutationFn: () => apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({}) }),
-    onSuccess: () => { setTimeout(onRefresh, 600); },
+    mutationFn: () =>
+      apiJson("/integrations/spotify/player/play", {
+        method: "PUT",
+        body: JSON.stringify(deviceId ? { deviceId } : {}),
+      }),
+    onSuccess: () => setTimeout(onApiRefresh, 600),
   });
   const pause = useMutation({
     mutationFn: () => apiJson("/integrations/spotify/player/pause", { method: "PUT" }),
-    onSuccess: () => { setTimeout(onRefresh, 600); },
+    onSuccess: () => setTimeout(onApiRefresh, 600),
   });
   const next = useMutation({
     mutationFn: () => apiJson("/integrations/spotify/player/next", { method: "POST" }),
-    onSuccess: () => { setTimeout(onRefresh, 800); },
+    onSuccess: () => setTimeout(onApiRefresh, 800),
   });
   const prev = useMutation({
     mutationFn: () => apiJson("/integrations/spotify/player/previous", { method: "POST" }),
-    onSuccess: () => { setTimeout(onRefresh, 800); },
+    onSuccess: () => setTimeout(onApiRefresh, 800),
   });
-
-  const track = ps?.item ?? null;
-  const isPlaying = ps?.is_playing ?? false;
-  const progress = ps?.progress_ms ?? 0;
-  const duration = track?.duration_ms ?? 0;
-  const pct = duration > 0 ? (progress / duration) * 100 : 0;
-  const vol = ps?.device?.volume_percent ?? 50;
-
-  const seek = useMutation({
+  const seekApi = useMutation({
     mutationFn: (ms: number) =>
       apiJson(`/integrations/spotify/player/seek?position_ms=${ms}`, { method: "PUT" }),
-    onSuccess: () => { setTimeout(onRefresh, 400); },
+    onSuccess: () => setTimeout(onApiRefresh, 400),
   });
-
-  const volume = useMutation({
+  const volumeApi = useMutation({
     mutationFn: (v: number) =>
       apiJson(`/integrations/spotify/player/volume?volume_percent=${v}`, { method: "PUT" }),
   });
 
+  function handlePlayPause() {
+    if (sdkPlayer) {
+      void sdkCmd(() => sdkPlayer.togglePlay());
+    } else {
+      isPlaying ? pause.mutate() : play.mutate();
+    }
+  }
+
+  function handleNext() {
+    if (sdkPlayer) void sdkCmd(() => sdkPlayer.nextTrack());
+    else next.mutate();
+  }
+
+  function handlePrev() {
+    if (sdkPlayer) void sdkCmd(() => sdkPlayer.previousTrack());
+    else prev.mutate();
+  }
+
+  function handleSeek(clientX: number, rect: DOMRect) {
+    if (!durationMs) return;
+    const ms = Math.floor(((clientX - rect.left) / rect.width) * durationMs);
+    if (sdkPlayer) void sdkCmd(() => sdkPlayer.seek(ms));
+    else seekApi.mutate(ms);
+  }
+
+  function handleVolume(v: number) {
+    if (sdkPlayer) void sdkPlayer.setVolume(v / 100);
+    else volumeApi.mutate(v);
+  }
+
+  const busy = sdkBusy || play.isPending || pause.isPending || next.isPending || prev.isPending;
+
+  // ── Empty state ───────────────────────────────────────────────────────────
   if (!track) {
     return (
-      <div className="es-card flex items-center gap-4 rounded-2xl px-5 py-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[var(--es-text-muted)]">
-          <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+      <div className="es-card flex flex-col gap-3 rounded-2xl px-5 py-5 sm:flex-row sm:items-center">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#1DB954]/10 text-[#1DB954]">
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7">
+            <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
+          </svg>
         </div>
-        <div>
-          <p className="font-medium text-[var(--es-text)]">Nothing playing</p>
-          <p className="text-xs text-[var(--es-text-muted)]">Open Spotify on any device and hit play — controls will appear here.</p>
+        <div className="flex-1">
+          {sdkReady ? (
+            <>
+              <p className="font-medium text-[var(--es-text)]">Browser player ready</p>
+              <p className="text-xs text-[var(--es-text-muted)]">
+                Search for a song and hit play — music will stream right here.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium text-[var(--es-text)]">Nothing playing</p>
+              <p className="text-xs text-[var(--es-text-muted)]">
+                Search for a song below. Music will play in this browser tab once connected.
+              </p>
+            </>
+          )}
         </div>
+        {!sdkReady && (
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--es-text-muted)]">
+            <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
+            Connecting…
+          </div>
+        )}
       </div>
     );
   }
@@ -237,29 +472,32 @@ function NowPlayingCard({
     <div
       className="relative overflow-hidden rounded-2xl"
       style={{
-        background: "linear-gradient(135deg, rgba(var(--es-brand-rgb,88,28,220),0.18) 0%, rgba(255,255,255,0.04) 100%)",
-        border: "1px solid rgba(255,255,255,0.10)",
+        background:
+          "linear-gradient(135deg, rgba(29,185,84,0.12) 0%, rgba(255,255,255,0.03) 100%)",
+        border: "1px solid rgba(29,185,84,0.18)",
       }}
     >
-      {/* blurred album art bg */}
+      {/* Blurred album art bg */}
       {art && (
         <img
           src={art}
           alt=""
           aria-hidden
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.07] blur-2xl"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.06] blur-2xl"
         />
       )}
 
       <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-5">
-        {/* Art */}
-        <div className="shrink-0">
-          <img
-            src={art}
-            alt={track.album.name}
-            className="h-24 w-24 rounded-2xl object-cover shadow-xl sm:h-28 sm:w-28"
-          />
-        </div>
+        {/* Album art */}
+        {art && (
+          <div className="shrink-0">
+            <img
+              src={art}
+              alt={track.album.name}
+              className="h-24 w-24 rounded-2xl object-cover shadow-xl sm:h-28 sm:w-28"
+            />
+          </div>
+        )}
 
         {/* Info + controls */}
         <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -280,57 +518,64 @@ function NowPlayingCard({
             </button>
           </div>
 
-          {/* Progress */}
+          {/* Progress bar */}
           <div className="flex items-center gap-2 text-[10px] text-[var(--es-text-muted)]">
-            <span className="w-7 text-right tabular-nums">{msToTime(progress)}</span>
+            <span className="w-7 text-right tabular-nums">{msToTime(progressMs)}</span>
             <div
               className="h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/10"
-              onClick={(e) => {
-                if (!duration) return;
-                const rect = e.currentTarget.getBoundingClientRect();
-                const ms = Math.floor(((e.clientX - rect.left) / rect.width) * duration);
-                seek.mutate(ms);
-              }}
+              onClick={(e) => handleSeek(e.clientX, e.currentTarget.getBoundingClientRect())}
             >
               <div
-                className="h-full rounded-full bg-[var(--es-brand-2)] transition-all duration-300"
+                className="h-full rounded-full bg-[#1DB954] transition-all duration-300"
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <span className="w-7 tabular-nums">{msToTime(duration)}</span>
+            <span className="w-7 tabular-nums">{msToTime(durationMs)}</span>
           </div>
 
-          {/* Controls row */}
+          {/* Controls */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1">
-              <CtrlBtn onClick={() => prev.mutate()} label="Previous" disabled={prev.isPending}>
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+              <CtrlBtn onClick={handlePrev} label="Previous" disabled={busy}>
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                  <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/>
+                </svg>
               </CtrlBtn>
               <CtrlBtn
                 primary
                 label={isPlaying ? "Pause" : "Play"}
-                disabled={play.isPending || pause.isPending}
-                onClick={() => isPlaying ? pause.mutate() : play.mutate()}
+                disabled={busy}
+                onClick={handlePlayPause}
               >
                 {isPlaying ? (
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                  </svg>
                 ) : (
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5"><path d="M8 5v14l11-7z"/></svg>
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
+                    <path d="M8 5v14l11-7z"/>
+                  </svg>
                 )}
               </CtrlBtn>
-              <CtrlBtn onClick={() => next.mutate()} label="Next" disabled={next.isPending}>
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4"><path d="M6 18l8.5-6L6 6v12zm2.5-6 5.5 3.9V8.1L8.5 12zM16 6h2v12h-2z"/></svg>
+              <CtrlBtn onClick={handleNext} label="Next" disabled={busy}>
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                  <path d="M6 18l8.5-6L6 6v12zm2.5-6 5.5 3.9V8.1L8.5 12zM16 6h2v12h-2z"/>
+                </svg>
               </CtrlBtn>
             </div>
 
+            {/* Volume */}
             <div className="flex items-center gap-2">
               <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5 shrink-0 text-[var(--es-text-muted)]">
                 <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
               </svg>
               <input
-                type="range" min={0} max={100} defaultValue={vol}
-                onChange={(e) => volume.mutate(Number(e.target.value))}
-                className="w-20 accent-[var(--es-brand-2)]"
+                type="range"
+                min={0}
+                max={100}
+                defaultValue={volumePct}
+                onChange={(e) => handleVolume(Number(e.target.value))}
+                className="w-20 accent-[#1DB954]"
               />
             </div>
           </div>
@@ -343,7 +588,11 @@ function NowPlayingCard({
 function CtrlBtn({
   onClick, label, primary, disabled, children,
 }: {
-  onClick: () => void; label: string; primary?: boolean; disabled?: boolean; children: React.ReactNode;
+  onClick: () => void;
+  label: string;
+  primary?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
 }) {
   return (
     <button
@@ -364,7 +613,15 @@ function CtrlBtn({
 
 // ── Search Panel ───────────────────────────────────────────────────────────────
 
-function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) => void; onAddToMemory: (t: SpotifyTrack) => void }) {
+function SearchPanel({
+  deviceId,
+  onAlbum,
+  onAddToMemory,
+}: {
+  deviceId: string | null;
+  onAlbum: (a: SpotifyAlbum) => void;
+  onAddToMemory: (t: SpotifyTrack) => void;
+}) {
   const [q, setQ] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -372,15 +629,19 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
   function handleChange(v: string) {
     setQ(v);
     clearTimeout(timer.current);
-    if (v.trim().length >= 2) timer.current = setTimeout(() => setDebouncedQ(v.trim()), 400);
-    else setDebouncedQ("");
+    if (v.trim().length >= 2) {
+      timer.current = setTimeout(() => setDebouncedQ(v.trim()), 400);
+    } else {
+      setDebouncedQ("");
+    }
   }
 
   const results = useQuery({
     queryKey: ["spotify-search", debouncedQ],
-    queryFn: () => apiJson<SearchResults>(
-      `/integrations/spotify/search?q=${encodeURIComponent(debouncedQ)}&type=track,album,artist&limit=10`
-    ),
+    queryFn: () =>
+      apiJson<SearchResults>(
+        `/integrations/spotify/search?q=${encodeURIComponent(debouncedQ)}&type=track,album,artist&limit=10`,
+      ),
     enabled: debouncedQ.length >= 2,
     staleTime: 30_000,
   });
@@ -389,10 +650,10 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
     <div className="space-y-4">
       <input
         type="search"
-        placeholder="Search songs, albums, artists..."
+        placeholder="Search songs, albums, artists…"
         value={q}
         onChange={(e) => handleChange(e.target.value)}
-        className="w-full rounded-2xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-3 text-sm text-[var(--es-text)] placeholder:text-[var(--es-text-muted)] outline-none focus:border-[var(--es-border-accent)]"
+        className="w-full rounded-2xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-3 text-sm text-[var(--es-text)] placeholder:text-[var(--es-text-muted)] outline-none focus:border-[#1DB954]/50"
         autoFocus
       />
 
@@ -402,17 +663,21 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
         <div className="space-y-5">
           {(results.data.tracks?.items.length ?? 0) > 0 && (
             <section>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Tracks</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+                Tracks
+              </p>
               <ul className="space-y-0.5">
                 {results.data.tracks!.items.map((t) => (
-                  <TrackRow key={t.id} track={t} onAddToMemory={onAddToMemory} />
+                  <TrackRow key={t.id} track={t} deviceId={deviceId} onAddToMemory={onAddToMemory} />
                 ))}
               </ul>
             </section>
           )}
           {(results.data.albums?.items.length ?? 0) > 0 && (
             <section>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Albums</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+                Albums
+              </p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                 {results.data.albums!.items.map((a) => (
                   <AlbumCard key={a.id} album={a} onClick={() => onAlbum(a)} />
@@ -422,18 +687,27 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
           )}
           {(results.data.artists?.items.length ?? 0) > 0 && (
             <section>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Artists</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+                Artists
+              </p>
               <div className="flex flex-wrap gap-2">
                 {results.data.artists!.items.map((a) => (
-                  <div key={a.id}
-                    className="flex items-center gap-2 rounded-2xl border border-[var(--es-border)] bg-white/5 px-3 py-2 text-sm text-[var(--es-text-soft)]">
-                    {a.images?.[0]?.url
-                      ? <img src={a.images[0].url} alt={a.name} className="h-8 w-8 rounded-full object-cover" />
-                      : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold text-[var(--es-text-muted)]">{a.name.charAt(0).toUpperCase()}</div>
-                    }
+                  <div
+                    key={a.id}
+                    className="flex items-center gap-2 rounded-2xl border border-[var(--es-border)] bg-white/5 px-3 py-2 text-sm text-[var(--es-text-soft)]"
+                  >
+                    {a.images?.[0]?.url ? (
+                      <img src={a.images[0].url} alt={a.name} className="h-8 w-8 rounded-full object-cover" />
+                    ) : (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold text-[var(--es-text-muted)]">
+                        {a.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
                     <div>
                       <p className="font-medium text-[var(--es-text)]">{a.name}</p>
-                      {a.genres?.[0] && <p className="text-[10px] text-[var(--es-text-muted)]">{a.genres[0]}</p>}
+                      {a.genres?.[0] && (
+                        <p className="text-[10px] text-[var(--es-text-muted)]">{a.genres[0]}</p>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -452,13 +726,22 @@ function SearchPanel({ onAlbum, onAddToMemory }: { onAlbum: (a: SpotifyAlbum) =>
 
 // ── Library Panel ──────────────────────────────────────────────────────────────
 
-function LibraryPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => void }) {
+function LibraryPanel({
+  deviceId,
+  onAddToMemory,
+}: {
+  deviceId: string | null;
+  onAddToMemory: (t: SpotifyTrack) => void;
+}) {
   const [offset, setOffset] = useState(0);
   const limit = 20;
 
   const saved = useQuery({
     queryKey: ["spotify-saved", offset],
-    queryFn: () => apiJson<SavedTracksPage>(`/integrations/spotify/tracks/saved?limit=${limit}&offset=${offset}`),
+    queryFn: () =>
+      apiJson<SavedTracksPage>(
+        `/integrations/spotify/tracks/saved?limit=${limit}&offset=${offset}`,
+      ),
     staleTime: 30_000,
   });
 
@@ -468,22 +751,40 @@ function LibraryPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => v
   return (
     <div className="space-y-3">
       {saved.isError && <ScopeError />}
-      <p className="text-xs text-[var(--es-text-muted)]">{saved.data ? `${saved.data.total} saved tracks` : null}</p>
+      <p className="text-xs text-[var(--es-text-muted)]">
+        {saved.data ? `${saved.data.total} saved tracks` : null}
+      </p>
       {saved.isLoading && <div className="es-card h-32 animate-pulse rounded-2xl" />}
       <ul className="space-y-0.5">
         {(saved.data?.items ?? []).map(({ track, added_at }) => (
-          <TrackRow key={track.id} track={track} sub={`Saved ${new Date(added_at).toLocaleDateString()}`} onAddToMemory={onAddToMemory} />
+          <TrackRow
+            key={track.id}
+            track={track}
+            deviceId={deviceId}
+            sub={`Saved ${new Date(added_at).toLocaleDateString()}`}
+            onAddToMemory={onAddToMemory}
+          />
         ))}
       </ul>
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 pt-2">
-          <button type="button" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - limit))}
-            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+          <button
+            type="button"
+            disabled={offset === 0}
+            onClick={() => setOffset((o) => Math.max(0, o - limit))}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40"
+          >
             Prev
           </button>
-          <span className="text-xs text-[var(--es-text-muted)]">{page} / {totalPages}</span>
-          <button type="button" disabled={!saved.data?.next} onClick={() => setOffset((o) => o + limit)}
-            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40">
+          <span className="text-xs text-[var(--es-text-muted)]">
+            {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={!saved.data?.next}
+            onClick={() => setOffset((o) => o + limit)}
+            className="rounded-lg border border-[var(--es-border)] bg-white/5 px-3 py-1.5 text-xs text-[var(--es-text-soft)] disabled:opacity-40"
+          >
             Next
           </button>
         </div>
@@ -494,7 +795,13 @@ function LibraryPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => v
 
 // ── Recently Played Panel ──────────────────────────────────────────────────────
 
-function RecentPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => void }) {
+function RecentPanel({
+  deviceId,
+  onAddToMemory,
+}: {
+  deviceId: string | null;
+  onAddToMemory: (t: SpotifyTrack) => void;
+}) {
   const recent = useQuery({
     queryKey: ["spotify-recent"],
     queryFn: () => apiJson<RecentlyPlayed>("/integrations/spotify/recently-played?limit=30"),
@@ -509,6 +816,7 @@ function RecentPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => vo
         <TrackRow
           key={`${track.id}-${i}`}
           track={track}
+          deviceId={deviceId}
           sub={new Date(played_at).toLocaleString()}
           onAddToMemory={onAddToMemory}
         />
@@ -519,8 +827,19 @@ function RecentPanel({ onAddToMemory }: { onAddToMemory: (t: SpotifyTrack) => vo
 
 // ── Album View ─────────────────────────────────────────────────────────────────
 
-function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBack: () => void; onAddToMemory: (t: SpotifyTrack) => void }) {
+function AlbumView({
+  album,
+  deviceId,
+  onBack,
+  onAddToMemory,
+}: {
+  album: SpotifyAlbum;
+  deviceId: string | null;
+  onBack: () => void;
+  onAddToMemory: (t: SpotifyTrack) => void;
+}) {
   const qc = useQueryClient();
+
   const detail = useQuery({
     queryKey: ["spotify-album", album.id],
     queryFn: () => apiJson<SpotifyAlbum>(`/integrations/spotify/albums/${album.id}`),
@@ -529,7 +848,10 @@ function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBa
 
   const play = useMutation({
     mutationFn: (contextUri: string) =>
-      apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({ contextUri }) }),
+      apiJson("/integrations/spotify/player/play", {
+        method: "PUT",
+        body: JSON.stringify({ contextUri, ...(deviceId ? { deviceId } : {}) }),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["spotify-player"] }),
   });
 
@@ -537,18 +859,38 @@ function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBa
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={onBack} className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-text)]">Back</button>
+      <button
+        type="button"
+        onClick={onBack}
+        className="text-xs text-[var(--es-text-muted)] hover:text-[var(--es-text)]"
+      >
+        ← Back
+      </button>
       <div className="flex gap-4">
-        <img src={imgAt(a.images, "lg")} alt={a.name} className="h-32 w-32 shrink-0 rounded-2xl object-cover sm:h-40 sm:w-40" />
+        <img
+          src={imgAt(a.images, "lg")}
+          alt={a.name}
+          className="h-32 w-32 shrink-0 rounded-2xl object-cover sm:h-40 sm:w-40"
+        />
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">Album</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+            Album
+          </p>
           <h2 className="mt-1 text-xl font-semibold text-[var(--es-text)]">{a.name}</h2>
-          <p className="text-sm text-[var(--es-text-soft)]">{a.artists.map((x) => x.name).join(", ")}</p>
-          <p className="text-xs text-[var(--es-text-muted)]">{a.release_date?.slice(0, 4)} · {a.total_tracks} tracks</p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" disabled={play.isPending} onClick={() => play.mutate(a.uri)}
-              className="es-btn-brand rounded-full px-4 py-1.5 text-xs font-semibold text-white">
-              {play.isPending ? "Starting..." : "Play Album"}
+          <p className="text-sm text-[var(--es-text-soft)]">
+            {a.artists.map((x) => x.name).join(", ")}
+          </p>
+          <p className="text-xs text-[var(--es-text-muted)]">
+            {a.release_date?.slice(0, 4)} · {a.total_tracks} tracks
+          </p>
+          <div className="mt-3">
+            <button
+              type="button"
+              disabled={play.isPending}
+              onClick={() => play.mutate(a.uri)}
+              className="rounded-full bg-[#1DB954] px-5 py-1.5 text-xs font-semibold text-black transition hover:bg-[#1ed760] disabled:opacity-50"
+            >
+              {play.isPending ? "Starting…" : "▶ Play Album"}
             </button>
           </div>
         </div>
@@ -556,7 +898,13 @@ function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBa
       {detail.isLoading && <div className="es-card h-32 animate-pulse rounded-2xl" />}
       <ul className="space-y-0.5">
         {(a.tracks?.items ?? []).map((t, i) => (
-          <TrackRow key={t.id} track={{ ...t, album: a }} index={i + 1} onAddToMemory={onAddToMemory} />
+          <TrackRow
+            key={t.id}
+            track={{ ...t, album: a }}
+            deviceId={deviceId}
+            index={i + 1}
+            onAddToMemory={onAddToMemory}
+          />
         ))}
       </ul>
     </div>
@@ -566,22 +914,35 @@ function AlbumView({ album, onBack, onAddToMemory }: { album: SpotifyAlbum; onBa
 // ── Track Row ──────────────────────────────────────────────────────────────────
 
 function TrackRow({
-  track, index, sub, onAddToMemory,
+  track,
+  deviceId,
+  index,
+  sub,
+  onAddToMemory,
 }: {
-  track: SpotifyTrack; index?: number; sub?: string; onAddToMemory: (t: SpotifyTrack) => void;
+  track: SpotifyTrack;
+  deviceId: string | null;
+  index?: number;
+  sub?: string;
+  onAddToMemory: (t: SpotifyTrack) => void;
 }) {
   const qc = useQueryClient();
 
   const play = useMutation({
     mutationFn: () =>
-      apiJson("/integrations/spotify/player/play", { method: "PUT", body: JSON.stringify({ uris: [track.uri] }) }),
+      apiJson("/integrations/spotify/player/play", {
+        method: "PUT",
+        body: JSON.stringify({ uris: [track.uri], ...(deviceId ? { deviceId } : {}) }),
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["spotify-player"] }),
   });
 
   const saved = useQuery({
     queryKey: ["spotify-saved-check", track.id],
     queryFn: () =>
-      apiJson<boolean[]>(`/integrations/spotify/tracks/saved/check?ids=${track.id}`).then((r) => r[0]),
+      apiJson<boolean[]>(
+        `/integrations/spotify/tracks/saved/check?ids=${track.id}`,
+      ).then((r) => r[0]),
     staleTime: 60_000,
   });
 
@@ -597,20 +958,38 @@ function TrackRow({
     <li className="group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/5">
       {index != null ? (
         <>
-          <span className="w-6 shrink-0 text-center text-xs text-[var(--es-text-muted)] group-hover:hidden">{index}</span>
-          <button type="button" disabled={play.isPending} onClick={() => play.mutate()}
-            className="hidden w-6 shrink-0 text-center text-[var(--es-text-soft)] group-hover:block hover:text-[var(--es-text)]">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="mx-auto h-3.5 w-3.5"><path d="M8 5v14l11-7z"/></svg>
+          <span className="w-6 shrink-0 text-center text-xs text-[var(--es-text-muted)] group-hover:hidden">
+            {index}
+          </span>
+          <button
+            type="button"
+            disabled={play.isPending}
+            onClick={() => play.mutate()}
+            className="hidden w-6 shrink-0 text-center text-[#1DB954] group-hover:block"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="mx-auto h-3.5 w-3.5">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
           </button>
         </>
       ) : (
         <>
           {track.album?.images?.[0]?.url && (
-            <img src={imgAt(track.album.images, "sm") || track.album.images[0].url} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover group-hover:hidden" />
+            <img
+              src={imgAt(track.album.images, "sm") || track.album.images[0].url}
+              alt=""
+              className="h-10 w-10 shrink-0 rounded-lg object-cover group-hover:hidden"
+            />
           )}
-          <button type="button" disabled={play.isPending} onClick={() => play.mutate()}
-            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[var(--es-text)] group-hover:flex">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4"><path d="M8 5v14l11-7z"/></svg>
+          <button
+            type="button"
+            disabled={play.isPending}
+            onClick={() => play.mutate()}
+            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1DB954]/10 text-[#1DB954] group-hover:flex"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
           </button>
         </>
       )}
@@ -624,22 +1003,37 @@ function TrackRow({
         </p>
       </div>
 
-      <span className="shrink-0 text-xs text-[var(--es-text-muted)]">{msToTime(track.duration_ms)}</span>
+      <span className="shrink-0 text-xs text-[var(--es-text-muted)]">
+        {msToTime(track.duration_ms)}
+      </span>
 
       <button
         type="button"
         disabled={toggleSave.isPending}
         onClick={() => toggleSave.mutate()}
         title={saved.data ? "Remove from library" : "Save to library"}
-        className={`shrink-0 transition ${saved.data ? "text-emerald-400" : "text-[var(--es-text-muted)] opacity-0 group-hover:opacity-100"}`}
+        className={`shrink-0 transition ${
+          saved.data
+            ? "text-[#1DB954]"
+            : "text-[var(--es-text-muted)] opacity-0 group-hover:opacity-100"
+        }`}
       >
-        <svg viewBox="0 0 24 24" fill={saved.data ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} className="h-4 w-4">
+        <svg
+          viewBox="0 0 24 24"
+          fill={saved.data ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth={2}
+          className="h-4 w-4"
+        >
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
         </svg>
       </button>
 
-      <button type="button" onClick={() => onAddToMemory(track)}
-        className="shrink-0 rounded-lg border border-[var(--es-border)] bg-white/5 px-2 py-1 text-[10px] font-semibold text-[var(--es-text-muted)] opacity-0 group-hover:opacity-100 hover:border-[var(--es-border-accent)] hover:text-[var(--es-text)]">
+      <button
+        type="button"
+        onClick={() => onAddToMemory(track)}
+        className="shrink-0 rounded-lg border border-[var(--es-border)] bg-white/5 px-2 py-1 text-[10px] font-semibold text-[var(--es-text-muted)] opacity-0 group-hover:opacity-100 hover:border-[var(--es-border-accent)] hover:text-[var(--es-text)]"
+      >
         + Memory
       </button>
     </li>
@@ -650,9 +1044,17 @@ function TrackRow({
 
 function AlbumCard({ album, onClick }: { album: SpotifyAlbum; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick}
-      className="group rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-3 text-left transition hover:border-[var(--es-border-accent)] hover:bg-white/5">
-      <img src={imgAt(album.images, "md")} alt={album.name} className="mb-2 w-full rounded-xl object-cover" style={{ aspectRatio: "1/1" }} />
+    <button
+      type="button"
+      onClick={onClick}
+      className="group rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-3 text-left transition hover:border-[#1DB954]/30 hover:bg-white/5"
+    >
+      <img
+        src={imgAt(album.images, "md")}
+        alt={album.name}
+        className="mb-2 w-full rounded-xl object-cover"
+        style={{ aspectRatio: "1/1" }}
+      />
       <p className="truncate text-xs font-semibold text-[var(--es-text)]">{album.name}</p>
       <p className="truncate text-[10px] text-[var(--es-text-muted)]">
         {album.artists.map((a) => a.name).join(", ")} · {album.release_date?.slice(0, 4)}
@@ -700,7 +1102,7 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
       <div className="es-card-strong w-full max-w-md rounded-3xl p-6">
         {done ? (
           <div className="py-6 text-center">
-            <p className="text-xl font-semibold text-[var(--es-text)]">Saved to memories</p>
+            <p className="text-xl font-semibold text-[var(--es-text)]">Saved to memories ✓</p>
             <p className="mt-1 text-sm text-[var(--es-text-muted)]">
               {track.name} is now part of{" "}
               {personaId
@@ -708,39 +1110,57 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
                 : "your"}{" "}
               memories.
             </p>
-            <button type="button" onClick={onClose} className="es-btn-brand mt-4 rounded-full px-5 py-2 text-sm font-semibold text-white">
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-4 rounded-full bg-[#1DB954] px-6 py-2 text-sm font-semibold text-black"
+            >
               Done
             </button>
           </div>
         ) : (
           <>
             <div className="flex items-center gap-3">
-              <img src={imgAt(track.album.images, "sm")} alt="" className="h-14 w-14 rounded-xl object-cover" />
+              <img
+                src={imgAt(track.album.images, "sm")}
+                alt=""
+                className="h-14 w-14 rounded-xl object-cover"
+              />
               <div className="min-w-0">
                 <p className="truncate font-semibold text-[var(--es-text)]">{track.name}</p>
-                <p className="truncate text-sm text-[var(--es-text-muted)]">{track.artists.map((a) => a.name).join(", ")}</p>
+                <p className="truncate text-sm text-[var(--es-text-muted)]">
+                  {track.artists.map((a) => a.name).join(", ")}
+                </p>
               </div>
             </div>
             <p className="mt-5 text-sm text-[var(--es-text-soft)]">
-              This song will be saved as a memory. The AI will use it to understand music preferences when chatting.
+              This song will be saved as a memory — the AI will reference it when chatting.
             </p>
             <div className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--es-text-soft)]">Link to persona (optional)</label>
+                <label className="mb-1 block text-xs font-medium text-[var(--es-text-soft)]">
+                  Link to persona (optional)
+                </label>
                 <select
                   value={personaId}
                   onChange={(e) => setPersonaId(e.target.value)}
                   className="w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text-soft)]"
                 >
                   <option value="">General memory</option>
-                  {(personas.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {(personas.data ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--es-text-soft)]">Note (optional)</label>
+                <label className="mb-1 block text-xs font-medium text-[var(--es-text-soft)]">
+                  Note (optional)
+                </label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. She loved this song, played it every evening..."
+                  placeholder="e.g. She loved this song, played it every evening…"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   className="w-full resize-none rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2 text-sm text-[var(--es-text)] placeholder:text-[var(--es-text-muted)] outline-none focus:border-[var(--es-border-accent)]"
@@ -749,17 +1169,24 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
             </div>
             {save.isError && (
               <p className="mt-3 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-                {save.error instanceof Error ? save.error.message : "Something went wrong. Please try again."}
+                {save.error instanceof Error ? save.error.message : "Something went wrong."}
               </p>
             )}
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={onClose}
-                className="flex-1 rounded-full border border-[var(--es-border)] bg-white/5 py-2 text-sm font-semibold text-[var(--es-text-soft)]">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 rounded-full border border-[var(--es-border)] bg-white/5 py-2 text-sm font-semibold text-[var(--es-text-soft)]"
+              >
                 Cancel
               </button>
-              <button type="button" disabled={save.isPending} onClick={() => save.mutate()}
-                className="es-btn-brand flex-1 rounded-full py-2 text-sm font-semibold text-white disabled:opacity-50">
-                {save.isPending ? "Saving..." : "Save Memory"}
+              <button
+                type="button"
+                disabled={save.isPending}
+                onClick={() => save.mutate()}
+                className="flex-1 rounded-full bg-[#1DB954] py-2 text-sm font-semibold text-black disabled:opacity-50"
+              >
+                {save.isPending ? "Saving…" : "Save Memory"}
               </button>
             </div>
           </>
@@ -768,3 +1195,6 @@ function AddToMemoryModal({ track, onClose }: { track: SpotifyTrack; onClose: ()
     </div>
   );
 }
+
+// ── Unused type suppression (SDK WebPlayerState used in hook only) ─────────────
+void (null as unknown as WebPlayerState);
