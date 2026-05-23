@@ -3,6 +3,13 @@
  * padding so the inner page can use h-[100dvh] and own its own scroll region
  * (sticky header + sticky composer; only the message list scrolls).
  */
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Chat",
+  description: "Start a guided conversation with your AI companion on EchoSoul.",
+};
+
 export const dynamic = "force-dynamic";
 
 export default function ChatLayout({

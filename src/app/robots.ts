@@ -1,8 +1,14 @@
 import type { MetadataRoute } from "next";
 
-/** Stops crawlers and devtools from requesting `/robots.txt` and getting a 404. */
+const SITE_URL = "https://echosoul-frontend.vercel.app";
+
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/" },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: "/api/",
+    },
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
