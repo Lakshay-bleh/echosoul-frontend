@@ -45,6 +45,8 @@ interface VideoStatusResponse {
   id: string;
   status: string;
   resultUrl?: string;
+  /** Base-64 encoded mp4 — stored in DB when no CDN is configured */
+  resultB64?: string;
   groundedPrompt?: string;
   errorMessage?: string;
   createdAt: string;
@@ -417,6 +419,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
   const [step, setStep] = useState<VideoStep>("idle");
   const [groundedPrompt, setGroundedPrompt] = useState<string | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [resultB64, setResultB64] = useState<string | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -453,9 +456,10 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
       if (!res.ok) return; // silently retry on transient error
       const data = (await res.json()) as VideoStatusResponse;
 
-      if (data.status === "DONE" && data.resultUrl) {
+      if (data.status === "DONE" && (data.resultUrl || data.resultB64)) {
         stopPolling();
-        setResultUrl(data.resultUrl);
+        setResultUrl(data.resultUrl ?? null);
+        setResultB64(data.resultB64 ?? null);
         setStep("done");
         void qc.invalidateQueries({ queryKey: ["video-history", uid] });
       } else if (data.status === "FAILED") {
@@ -475,6 +479,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
     setStep("grounding");
     setVideoError(null);
     setResultUrl(null);
+    setResultB64(null);
     setGroundedPrompt(null);
 
     try {
@@ -655,13 +660,15 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
               )}
             </div>
           </div>
-        ) : resultUrl ? (
+        ) : (resultUrl || resultB64) ? (() => {
+          const videoSrc = resultUrl ?? `data:video/mp4;base64,${resultB64}`;
+          return (
           <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-white/[0.03] p-5">
             <div className="flex items-center justify-between">
               <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">Generated</p>
-              <a href={resultUrl} target="_blank" rel="noreferrer" className="text-xs text-purple-400 hover:text-purple-300">Open ↗</a>
+              {resultUrl && <a href={resultUrl} target="_blank" rel="noreferrer" className="text-xs text-purple-400 hover:text-purple-300">Open ↗</a>}
             </div>
-            <video src={resultUrl} controls autoPlay loop muted
+            <video src={videoSrc} controls autoPlay loop muted
               className="w-full rounded-2xl object-contain bg-black max-h-72" />
             {groundedPrompt && (
               <details className="group">
@@ -670,7 +677,8 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
               </details>
             )}
           </div>
-        ) : (
+          );
+        })() : (
           <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--es-border)] text-center">
             <IconVideo className="mb-3 h-10 w-10 text-[var(--es-text-faint)]" />
             <p className="text-sm font-medium text-[var(--es-text-soft)]">Your generated video will appear here</p>
