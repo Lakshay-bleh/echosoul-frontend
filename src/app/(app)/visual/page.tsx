@@ -413,7 +413,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
   const [personaId, setPersonaId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState("");
-  const [numFrames, setNumFrames] = useState(24);
+  const [numFrames, setNumFrames] = useState(16);
   const [fps, setFps] = useState(8);
 
   const [step, setStep] = useState<VideoStep>("idle");
@@ -505,12 +505,12 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
 
       // ── Step 2: Poll DB status every 5 s — notebook writes result directly ──
       pollRef.current = setInterval(() => void pollStatus(ground.id), 5_000);
-      // 6-minute hard cap — notebook may still be booting when first triggered
+      // 15-minute hard cap (48 frames takes ~6 min to generate + boot time)
       pollTimeoutRef.current = setTimeout(() => {
         stopPolling();
-        setVideoError("Video generation timed out after 6 minutes. The Kaggle notebook may still be starting — try again in a moment.");
+        setVideoError("Video generation timed out after 15 minutes. The Kaggle notebook may have stopped — restart it and try again.");
         setStep("error");
-      }, 360_000);
+      }, 900_000);
 
     } catch (err) {
       setVideoError(err instanceof Error ? err.message : "Video generation failed.");
@@ -525,7 +525,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
   const stepLabel: Record<VideoStep, string> = {
     idle: "Generate video",
     grounding: "Grounding prompt from memories…",
-    polling: "Waiting for GPU (~1–3 min)…",
+    polling: "Waiting for GPU (~5–10 min)…",
     done: "Generate video",
     error: "Try again",
   };
