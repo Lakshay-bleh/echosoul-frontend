@@ -19,11 +19,20 @@ import type {
 
 // ── Extra types for video ───────────────────────────────────────────────────
 
-interface VideoGenerationResult {
+interface VideoGenerateResponse {
   id: string;
-  status: "DONE" | "FAILED";
-  resultUrl?: string;
+  status: "PENDING";
   groundedPrompt: string;
+  references: Array<{ url: string; source: string; description?: string }>;
+  createdAt: string;
+}
+
+interface VideoStatusResponse {
+  id: string;
+  status: "PENDING" | "PROCESSING" | "DONE" | "FAILED";
+  resultUrl?: string;
+  groundedPrompt?: string;
+  errorMessage?: string;
   createdAt: string;
 }
 
@@ -34,6 +43,7 @@ interface VideoHistoryItem {
   resultUrl?: string;
   numFrames: number;
   fps: number;
+  status: string;
   createdAt: string;
 }
 
@@ -395,9 +405,22 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
   const qc = useQueryClient();
   const [personaId, setPersonaId] = useState("");
   const [prompt, setPrompt] = useState("");
+  const [style, setStyle] = useState("");
   const [numFrames, setNumFrames] = useState(24);
   const [fps, setFps] = useState(8);
-  const [result, setResult] = useState<VideoGenerationResult | null>(null);
+
+  // Async polling state
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [doneResult, setDoneResult] = useState<VideoStatusResponse | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
+
+  // Reference preview (same as image tab)
+  const refsQuery = useQuery({
+    queryKey: ["visual-refs", uid, personaId],
+    queryFn: () => apiJson<VisualReferencesPreview>(`/visual/references${personaId ? `?personaId=${personaId}` : ""}`),
+    enabled: !!uid,
+    staleTime: 30_000,
+  });
 
   const historyQuery = useQuery({
     queryKey: ["video-history", uid, personaId],
@@ -406,19 +429,57 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
     staleTime: 15_000,
   });
 
-  const generateMut = useMutation({
-    mutationFn: () =>
-      apiJson<VideoGenerationResult>("/video/generate", {
-        method: "POST",
-        body: JSON.stringify({ prompt, personaId: personaId || undefined, numFrames, fps }),
-      }),
-    onSuccess: (data) => {
-      setResult(data);
-      void qc.invalidateQueries({ queryKey: ["video-history", uid] });
+  // Poll status every 5s while PENDING/PROCESSING
+  const statusQuery = useQuery({
+    queryKey: ["video-status", pendingId],
+    queryFn: () => apiJson<VideoStatusResponse>(`/video/status/${pendingId}`),
+    enabled: !!pendingId,
+    refetchInterval: (query) => {
+      const s = query.state.data?.status;
+      if (s === "DONE" || s === "FAILED") return false;
+      return 5_000;
     },
   });
 
-  const canGenerate = !!prompt.trim() && !generateMut.isPending;
+  // React to status changes
+  const prevStatusRef = useRef<string | null>(null);
+  const statusData = statusQuery.data;
+  if (statusData && statusData.status !== prevStatusRef.current) {
+    prevStatusRef.current = statusData.status;
+    if (statusData.status === "DONE") {
+      setDoneResult(statusData);
+      setPendingId(null);
+      void qc.invalidateQueries({ queryKey: ["video-history", uid] });
+    } else if (statusData.status === "FAILED") {
+      setVideoError(statusData.errorMessage ?? "Video generation failed.");
+      setPendingId(null);
+    }
+  }
+
+  const generateMut = useMutation({
+    mutationFn: () =>
+      apiJson<VideoGenerateResponse>("/video/generate", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt,
+          personaId: personaId || undefined,
+          style: style || undefined,
+          numFrames,
+          fps,
+        }),
+      }),
+    onSuccess: (data) => {
+      setPendingId(data.id);
+      setDoneResult(null);
+      setVideoError(null);
+      prevStatusRef.current = "PENDING";
+    },
+    onError: (err: Error) => setVideoError(err.message),
+  });
+
+  const isGenerating = generateMut.isPending || !!pendingId;
+  const canGenerate = !!prompt.trim() && !isGenerating;
+  const autoRefs = refsQuery.data?.references ?? [];
 
   return (
     <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-2">
@@ -427,7 +488,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
         <div className="rounded-2xl border border-purple-500/20 bg-purple-500/[0.06] p-4">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">How it works</p>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--es-text-soft)]">
-            Select a persona, describe the scene. EchoSoul analyses visual references, builds a motion-aware grounded prompt, then generates a video with CogVideoX running on Colab.
+            EchoSoul analyses visual references from your persona, builds a motion-aware grounded prompt using memories, then generates a video with CogVideoX on Colab. Generation takes 1–3 min.
           </p>
         </div>
 
@@ -437,19 +498,46 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
           {personas.length === 0 ? (
             <p className="text-sm text-[var(--es-text-soft)]">No personas yet.</p>
           ) : (
-            <PersonaSelector personas={personas} value={personaId} onChange={setPersonaId} />
+            <PersonaSelector personas={personas} value={personaId} onChange={(v) => { setPersonaId(v); setDoneResult(null); }} />
           )}
+          {refsQuery.isLoading ? (
+            <div className="flex gap-2">{[1,2,3].map(i => <div key={i} className="h-12 w-12 animate-pulse rounded-xl bg-white/10" />)}</div>
+          ) : autoRefs.length > 0 ? (
+            <div>
+              <p className="mb-2 text-[10px] text-[var(--es-text-faint)]">{autoRefs.length} reference{autoRefs.length > 1 ? "s" : ""} found</p>
+              <div className="flex flex-wrap gap-2">
+                {autoRefs.map((r) => (
+                  <div key={r.url} className="relative h-12 w-12 overflow-hidden rounded-xl border border-purple-500/30">
+                    <Image src={r.url} alt="Reference" fill className="object-cover" sizes="48px" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : personaId ? (
+            <p className="text-xs text-amber-300/70">No photos linked — video will be prompt-only.</p>
+          ) : null}
         </div>
 
         {/* Prompt */}
         <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-5 space-y-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">2 · Describe the scene</p>
-          <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} maxLength={800}
+          <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} maxLength={1200}
             placeholder="e.g. walking through a neon-lit city at night, slow camera pan, cinematic…"
             className="w-full resize-y rounded-2xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-4 py-3 text-sm text-[var(--es-text)] outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/20" />
+          <div>
+            <p className="mb-2 text-[10px] text-[var(--es-text-faint)]">Style</p>
+            <div className="flex flex-wrap gap-1.5">
+              {STYLES.map((s) => (
+                <button key={s.key} type="button" onClick={() => setStyle(s.key)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${style === s.key ? "bg-purple-600 text-white shadow-sm" : "border border-[var(--es-border)] text-[var(--es-text-soft)] hover:text-[var(--es-text)]"}`}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Params */}
+        {/* Video settings */}
         <div className="rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-5 space-y-4">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">3 · Video settings</p>
           <div className="flex gap-4">
@@ -475,54 +563,68 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
             </div>
           </div>
           <p className="text-[11px] text-[var(--es-text-faint)]">
-            Duration ≈ {Math.round(numFrames / fps)}s · Generation takes 1–3 min on Colab T4
+            Duration ≈ {Math.round(numFrames / fps)}s · Colab T4 takes 1–3 min to generate
           </p>
         </div>
 
         <button type="button" disabled={!canGenerate} onClick={() => generateMut.mutate()}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-purple-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-purple-600/30 hover:bg-purple-500 disabled:opacity-40 transition">
           <IconVideo className="h-4 w-4" />
-          {generateMut.isPending ? "Generating video… (1–3 min)" : "Generate video"}
+          {isGenerating ? "Generating…" : "Generate video"}
         </button>
 
-        {generateMut.isError && (
+        {videoError && (
           <p className="rounded-2xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
-            {generateMut.error instanceof Error ? generateMut.error.message : "Generation failed."}
+            {videoError}
           </p>
         )}
       </div>
 
       {/* RIGHT */}
       <div className="space-y-6">
-        {generateMut.isPending ? (
-          <div className="space-y-3 rounded-2xl border border-[var(--es-border)] bg-white/[0.03] p-5">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">Generating…</p>
+        {isGenerating ? (
+          <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-white/[0.03] p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">
+                {pendingId ? "Generating video…" : "Grounding prompt…"}
+              </p>
+              {pendingId && (
+                <span className="text-[10px] text-[var(--es-text-faint)]">
+                  {statusQuery.data?.status ?? "PENDING"}
+                </span>
+              )}
+            </div>
             <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/5" />
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full w-1/3 animate-[shimmer_1.5s_ease-in-out_infinite] rounded-full bg-purple-500/60" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full w-1/2 animate-pulse rounded-full bg-purple-500/60" />
+                </div>
+                <span className="text-[11px] text-[var(--es-text-faint)]">CogVideoX running…</span>
               </div>
-              <span className="text-xs text-[var(--es-text-faint)]">CogVideoX running…</span>
+              <p className="text-[10px] text-[var(--es-text-faint)]">Polling every 5s · takes 1–3 min</p>
             </div>
           </div>
-        ) : result?.resultUrl ? (
+        ) : doneResult?.resultUrl ? (
           <div className="space-y-4 rounded-2xl border border-purple-500/20 bg-white/[0.03] p-5">
             <div className="flex items-center justify-between">
               <p className="text-[10px] font-semibold uppercase tracking-widest text-purple-300">Generated</p>
-              <a href={result.resultUrl} target="_blank" rel="noreferrer" className="text-xs text-purple-400 hover:text-purple-300">Open ↗</a>
+              <a href={doneResult.resultUrl} target="_blank" rel="noreferrer" className="text-xs text-purple-400 hover:text-purple-300">Open ↗</a>
             </div>
-            <video src={result.resultUrl} controls autoPlay loop muted
+            <video src={doneResult.resultUrl} controls autoPlay loop muted
               className="w-full rounded-2xl object-contain bg-black max-h-72" />
-            <details className="group">
-              <summary className="cursor-pointer text-xs font-semibold text-purple-400 hover:text-purple-300">View grounded prompt</summary>
-              <p className="mt-2 rounded-xl bg-white/5 p-3 text-[11px] leading-relaxed text-[var(--es-text-soft)]">{result.groundedPrompt}</p>
-            </details>
+            {doneResult.groundedPrompt && (
+              <details className="group">
+                <summary className="cursor-pointer text-xs font-semibold text-purple-400 hover:text-purple-300">View grounded prompt</summary>
+                <p className="mt-2 rounded-xl bg-white/5 p-3 text-[11px] leading-relaxed text-[var(--es-text-soft)]">{doneResult.groundedPrompt}</p>
+              </details>
+            )}
           </div>
         ) : (
           <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--es-border)] text-center">
             <IconVideo className="mb-3 h-10 w-10 text-[var(--es-text-faint)]" />
             <p className="text-sm font-medium text-[var(--es-text-soft)]">Your generated video will appear here</p>
-            <p className="mt-1 text-xs text-[var(--es-text-faint)]">Powered by CogVideoX</p>
+            <p className="mt-1 text-xs text-[var(--es-text-faint)]">Memory-grounded · CogVideoX</p>
           </div>
         )}
 
@@ -535,8 +637,8 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
                   {item.resultUrl ? (
                     <video src={item.resultUrl} controls loop muted className="w-full aspect-video object-contain bg-black" />
                   ) : (
-                    <div className="w-full aspect-video bg-muted flex items-center justify-center">
-                      <span className="text-xs text-[var(--es-text-faint)]">No video</span>
+                    <div className="w-full aspect-video bg-white/5 flex flex-col items-center justify-center gap-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-faint)]">{item.status}</span>
                     </div>
                   )}
                   <div className="p-3 space-y-0.5">
