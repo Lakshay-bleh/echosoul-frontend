@@ -13,6 +13,7 @@ import { composerMayNeedCrisisResources } from "@/lib/crisis-keywords";
 import { track } from "@/lib/analytics";
 import { getSessionStorage } from "@/lib/browser-storage";
 import { useAuth } from "@/contexts/auth-context";
+import { useRbac } from "@/contexts/rbac-context";
 import type {
   ChatReply,
   ConversationWithPersona,
@@ -475,6 +476,7 @@ export default function ChatPage() {
   const conversationId = normalizeConversationId(params.conversationId);
   const idValid = UUID_RE.test(conversationId);
   const { user } = useAuth();
+  const { isPaid } = useRbac();
   const uid = user?.uid ?? null;
   const router = useRouter();
   const qc = useQueryClient();
@@ -992,12 +994,18 @@ export default function ChatPage() {
     // Detect image / video generation intent — fire in parallel with chat reply
     const genIntent = detectGenerationIntent(text);
     if (genIntent) {
-      const localId = `gen-${Date.now()}`;
-      setGenCards((prev) => [
-        ...prev,
-        { localId, type: genIntent, status: "generating", prompt: text },
-      ]);
-      void triggerGeneration(localId, genIntent, text);
+      if (!isPaid) {
+        setSendError(
+          `Image & video generation requires a paid plan. Visit /pricing to upgrade.`,
+        );
+      } else {
+        const localId = `gen-${Date.now()}`;
+        setGenCards((prev) => [
+          ...prev,
+          { localId, type: genIntent, status: "generating", prompt: text },
+        ]);
+        void triggerGeneration(localId, genIntent, text);
+      }
     }
 
     try {

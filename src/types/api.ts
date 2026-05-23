@@ -626,6 +626,12 @@ export type WhoAmI = {
   username: string | null;
   bio: string | null;
   role: "USER" | "MODERATOR" | "ADMIN" | "SUPERADMIN";
+  /** Subscription info (included by GET /users/me). */
+  subscription: {
+    plan: "FREE" | "BASIC" | "PREMIUM";
+    status: "NONE" | "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED";
+    currentPeriodEnd: string | null;
+  } | null;
 };
 
 // ── Visual generation ──────────────────────────────────────────────────────

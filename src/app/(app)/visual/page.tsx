@@ -10,6 +10,7 @@ import { useState, useRef, useEffect } from "react";
 import { apiJson, apiFetch } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
+import { useRbac } from "@/contexts/rbac-context";
 import type {
   Persona,
   VisualGenerationResult,
@@ -717,8 +718,36 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
 
 type Tab = "image" | "video";
 
+function PaidFeatureBanner() {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-20 text-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 text-3xl">
+        🔒
+      </div>
+      <div>
+        <h2 className="text-xl font-semibold text-[var(--es-text)]">
+          Paid plan required
+        </h2>
+        <p className="mt-2 max-w-sm text-sm text-[var(--es-text-soft)]">
+          Image and video generation is available on{" "}
+          <strong className="text-[var(--es-text)]">Basic</strong> and{" "}
+          <strong className="text-[var(--es-text)]">Premium</strong> plans.
+          Admins also have access.
+        </p>
+      </div>
+      <a
+        href="/pricing"
+        className="es-btn-brand rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow"
+      >
+        View pricing →
+      </a>
+    </div>
+  );
+}
+
 export default function VisualStudioPage() {
   const { user } = useAuth();
+  const { isPaid, loading: rbacLoading } = useRbac();
   const uid = user?.uid ?? null;
   const [tab, setTab] = useState<Tab>("image");
 
@@ -763,10 +792,14 @@ export default function VisualStudioPage() {
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {tab === "image"
-          ? <ImageTab personas={personas} uid={uid} />
-          : <VideoTab personas={personas} uid={uid} />
-        }
+        {/* While RBAC loads, show nothing (avoids flash of locked screen for paid users) */}
+        {rbacLoading ? null : !isPaid ? (
+          <PaidFeatureBanner />
+        ) : tab === "image" ? (
+          <ImageTab personas={personas} uid={uid} />
+        ) : (
+          <VideoTab personas={personas} uid={uid} />
+        )}
       </div>
     </div>
   );

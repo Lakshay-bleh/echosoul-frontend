@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { apiFetch, apiJson } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
+import { useRbac } from "@/contexts/rbac-context";
 import type { CompanionStyle, Persona, VoiceProfile } from "@/types/api";
 
 const inputCls =
@@ -190,6 +191,7 @@ export default function EditPersonaPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const { user } = useAuth();
+  const { isPaid } = useRbac();
   const uid = user?.uid ?? null;
 
   const [step, setStep] = useState(0);
@@ -535,40 +537,55 @@ export default function EditPersonaPage() {
         {step === 6 ? (
           <>
             <StepHeader index={7} total={total} title="Voice file storage" blurb="Optional metadata for future voice cloning or TTS. Upload a sample from your PC." />
-            <Field label="Label">
-              <input value={vpLabel} onChange={(e) => setVpLabel(e.target.value)} className={inputCls} placeholder={personaQuery.data?.name} maxLength={200} />
-            </Field>
-            <Field label="Audio sample (from PC)">
-              <FileBox value={vpSampleUrl} onChange={setVpSampleUrl} accept="audio/*" preview="audio" label="Upload audio sample" />
-            </Field>
-            <Field label="Provider tag" hint="e.g. custom, elevenlabs — wired up later when TTS goes live.">
-              <input value={vpProvider} onChange={(e) => setVpProvider(e.target.value)} className={inputCls} placeholder="custom" maxLength={120} />
-            </Field>
-            {vpMsg ? <p className="text-xs text-amber-200/90">{vpMsg}</p> : null}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={saveVp.isPending}
-                onClick={() => { setVpMsg(null); saveVp.mutate(); }}
-                className="es-btn-brand rounded-full px-5 py-2 text-xs font-semibold disabled:opacity-40"
-              >
-                {saveVp.isPending ? "Saving…" : "Save voice file"}
-              </button>
-              {voiceQuery.data ? (
-                <button
-                  type="button"
-                  disabled={removeVp.isPending}
-                  onClick={() => {
-                    if (!window.confirm("Remove stored voice file?")) return;
-                    setVpMsg(null);
-                    removeVp.mutate();
-                  }}
-                  className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium disabled:opacity-40"
-                >
-                  {removeVp.isPending ? "Removing…" : "Remove"}
-                </button>
-              ) : null}
-            </div>
+            {!isPaid ? (
+              <div className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+                <span className="text-lg">🔒</span>
+                <div>
+                  <p className="font-medium text-amber-200">Paid plan required</p>
+                  <p className="text-xs text-amber-200/70">
+                    Voice profiles require a Basic or Premium plan.{" "}
+                    <a href="/pricing" className="underline hover:text-amber-100">Upgrade →</a>
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Field label="Label">
+                  <input value={vpLabel} onChange={(e) => setVpLabel(e.target.value)} className={inputCls} placeholder={personaQuery.data?.name} maxLength={200} />
+                </Field>
+                <Field label="Audio sample (from PC)">
+                  <FileBox value={vpSampleUrl} onChange={setVpSampleUrl} accept="audio/*" preview="audio" label="Upload audio sample" />
+                </Field>
+                <Field label="Provider tag" hint="e.g. custom, elevenlabs — wired up later when TTS goes live.">
+                  <input value={vpProvider} onChange={(e) => setVpProvider(e.target.value)} className={inputCls} placeholder="custom" maxLength={120} />
+                </Field>
+                {vpMsg ? <p className="text-xs text-amber-200/90">{vpMsg}</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={saveVp.isPending}
+                    onClick={() => { setVpMsg(null); saveVp.mutate(); }}
+                    className="es-btn-brand rounded-full px-5 py-2 text-xs font-semibold disabled:opacity-40"
+                  >
+                    {saveVp.isPending ? "Saving…" : "Save voice file"}
+                  </button>
+                  {voiceQuery.data ? (
+                    <button
+                      type="button"
+                      disabled={removeVp.isPending}
+                      onClick={() => {
+                        if (!window.confirm("Remove stored voice file?")) return;
+                        setVpMsg(null);
+                        removeVp.mutate();
+                      }}
+                      className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium disabled:opacity-40"
+                    >
+                      {removeVp.isPending ? "Removing…" : "Remove"}
+                    </button>
+                  ) : null}
+                </div>
+              </>
+            )}
           </>
         ) : null}
 

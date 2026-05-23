@@ -26,6 +26,12 @@ type RbacState = {
   can: (permission: Permission) => boolean;
   /** True if user's role is at least `minRole`. Always false while loading. */
   atLeast: (minRole: UserRole) => boolean;
+  /**
+   * True when the user has an active/trialing paid subscription
+   * OR has a privileged role (MODERATOR / ADMIN / SUPERADMIN).
+   * Always false while loading.
+   */
+  isPaid: boolean;
   /** Invalidate cached profile (e.g. after a role change). */
   refresh: () => void;
 };
@@ -81,9 +87,21 @@ export function RbacProvider({ children }: { children: React.ReactNode }) {
     [role],
   );
 
+  const isPaid = useMemo<boolean>(() => {
+    if (!profile) return false;
+    // Privileged roles always count as paid
+    if (role && role !== "USER") return true;
+    const sub = profile.subscription;
+    if (!sub) return false;
+    return (
+      (sub.plan === "BASIC" || sub.plan === "PREMIUM") &&
+      (sub.status === "ACTIVE" || sub.status === "TRIALING")
+    );
+  }, [profile, role]);
+
   const value = useMemo<RbacState>(
-    () => ({ profile, role, loading: authLoading || loading, can, atLeast, refresh }),
-    [profile, role, authLoading, loading, can, atLeast, refresh],
+    () => ({ profile, role, loading: authLoading || loading, can, atLeast, isPaid, refresh }),
+    [profile, role, authLoading, loading, can, atLeast, isPaid, refresh],
   );
 
   return <RbacContext.Provider value={value}>{children}</RbacContext.Provider>;
