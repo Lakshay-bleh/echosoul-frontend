@@ -172,13 +172,23 @@ export default function PersonasPage() {
             >
               <div className="flex items-start gap-4">
                 {/* Avatar */}
-                <span
-                  aria-hidden
-                  className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-sm font-bold text-white shadow-lg"
-                  style={{ background: avatarColor(p.id) }}
-                >
-                  {avatarInitials(p.name)}
-                </span>
+                {p.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={p.avatarUrl}
+                    alt=""
+                    aria-hidden
+                    className="h-14 w-14 shrink-0 rounded-full object-cover shadow-lg"
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="grid h-14 w-14 shrink-0 place-items-center rounded-full text-sm font-bold text-white shadow-lg"
+                    style={{ background: avatarColor(p.id) }}
+                  >
+                    {avatarInitials(p.name)}
+                  </span>
+                )}
 
                 <div className="min-w-0 flex-1">
                   <Link

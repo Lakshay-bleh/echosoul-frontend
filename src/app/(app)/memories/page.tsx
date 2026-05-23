@@ -100,6 +100,7 @@ function MemoriesPageContent() {
     );
     observer.observe(sentinelRef.current);
     return () => observer.disconnect();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memoriesQuery.hasNextPage, memoriesQuery.isFetchingNextPage, memoriesQuery.fetchNextPage]);
 
   const allItems = useMemo<UserMemory[]>(

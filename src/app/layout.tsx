@@ -25,12 +25,10 @@ export const metadata: Metadata = {
   keywords: ["AI companion", "mental health", "journaling", "memories", "wellbeing"],
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
+  // icon.tsx / apple-icon.tsx in this directory are auto-picked by Next.js
+  // Keep .ico fallback for very old browsers
   icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
-    apple: "/favicon.ico",
+    icon: { url: "/favicon.ico", sizes: "any" },
   },
   manifest: "/manifest.webmanifest",
   openGraph: {

@@ -402,7 +402,7 @@ function NowPlayingCard({
     if (sdkPlayer) {
       void sdkCmd(() => sdkPlayer.togglePlay());
     } else {
-      isPlaying ? pause.mutate() : play.mutate();
+      if (isPlaying) { pause.mutate(); } else { play.mutate(); }
     }
   }
 

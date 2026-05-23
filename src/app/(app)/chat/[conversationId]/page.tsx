@@ -215,6 +215,7 @@ function AssistantMessageBubble({
   busy,
   canRetry,
   personaInitials,
+  personaAvatarUrl,
   onCopy,
   onRetry,
 }: {
@@ -222,21 +223,32 @@ function AssistantMessageBubble({
   busy: boolean;
   canRetry: boolean;
   personaInitials: string;
+  personaAvatarUrl?: string | null;
   onCopy: (t: string) => void;
   onRetry: () => void;
 }) {
   return (
     <div className="es-fade-up flex justify-start gap-3">
-      <div
-        aria-hidden
-        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
-        style={{
-          background:
-            "linear-gradient(135deg, var(--es-brand-1), var(--es-brand-3))",
-        }}
-      >
-        {personaInitials}
-      </div>
+      {personaAvatarUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={personaAvatarUrl}
+          alt=""
+          aria-hidden
+          className="mt-0.5 h-8 w-8 shrink-0 rounded-full object-cover"
+        />
+      ) : (
+        <div
+          aria-hidden
+          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+          style={{
+            background:
+              "linear-gradient(135deg, var(--es-brand-1), var(--es-brand-3))",
+          }}
+        >
+          {personaInitials}
+        </div>
+      )}
       <div className="group relative max-w-[min(92%,46rem)]">
         <div className="es-card rounded-2xl rounded-bl-md px-4 py-2.5 text-[14.5px] leading-relaxed text-slate-100">
           <p className="whitespace-pre-wrap">{m.content}</p>
@@ -847,8 +859,9 @@ export default function ChatPage() {
 
   // Clean up polling timers on unmount
   useEffect(() => {
+    const refs = genPollRefs.current;
     return () => {
-      genPollRefs.current.forEach(({ interval, timeout }) => {
+      refs.forEach(({ interval, timeout }) => {
         clearInterval(interval);
         clearTimeout(timeout);
       });
@@ -1344,6 +1357,7 @@ export default function ChatPage() {
                     busy={aiBusy}
                     canRetry={lastIsAssistant && m.id === last?.id}
                     personaInitials={personaInitials}
+                    personaAvatarUrl={personaQuery.data?.avatarUrl}
                     onCopy={(t) => void copyText(t)}
                     onRetry={() => void onRetryAssistant()}
                   />

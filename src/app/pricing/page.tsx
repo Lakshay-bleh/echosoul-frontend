@@ -13,6 +13,7 @@ const freeFeatures = [
   { text: "Connection map & activity heatmap", included: true },
   { text: "Fast, caring model routing", included: true },
   { text: "Unlimited conversations", included: false },
+  { text: "Image & audio generation", included: false },
   { text: "Priority AI model access", included: false },
   { text: "Early access to new features", included: false },
 ];
@@ -20,6 +21,7 @@ const freeFeatures = [
 const premiumFeatures = [
   { text: "Unlimited chat (fair-use)", included: true },
   { text: "Unlimited saved memories & intelligence", included: true },
+  { text: "AI image & audio generation", included: true },
   { text: "Journal & dashboard insights", included: true },
   { text: "Connection map & activity heatmap", included: true },
   { text: "Richer emotional model tier", included: true },
@@ -35,7 +37,7 @@ const faqs = [
   },
   {
     q: "How does billing work?",
-    a: "Premium is a recurring subscription billed monthly or annually through Razorpay. You can cancel at any time from your Settings page.",
+    a: "Premium is a monthly or annual subscription billed in INR (₹) through Razorpay — India's most trusted payment gateway. Cards, UPI, netbanking and wallets are all supported.",
   },
   {
     q: "What happens when I cancel?",
@@ -48,6 +50,10 @@ const faqs = [
   {
     q: "Refunds?",
     a: "Contact support within 7 days of a charge with your Razorpay payment ID and we'll make it right.",
+  },
+  {
+    q: "Is my payment information safe?",
+    a: "All payments are processed directly by Razorpay — EchoSoul never stores your card or bank details. Razorpay is PCI DSS compliant and RBI regulated.",
   },
 ];
 
@@ -97,7 +103,7 @@ export default function PricingPage() {
           <span className={`flex items-center gap-1.5 text-sm transition ${annual ? "text-[var(--es-text)]" : "text-[var(--es-text-muted)]"}`}>
             Annual
             <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-              Save 20%
+              Save 33%
             </span>
           </span>
         </div>
@@ -117,7 +123,7 @@ export default function PricingPage() {
                 <h2 className="text-base font-semibold text-[var(--es-text)]">Free</h2>
               </div>
               <div className="mt-4 flex items-end gap-1">
-                <span className="text-4xl font-semibold tabular-nums text-[var(--es-text)]">$0</span>
+                <span className="text-4xl font-semibold tabular-nums text-[var(--es-text)]">₹0</span>
                 <span className="mb-1.5 text-sm text-[var(--es-text-muted)]">/ month</span>
               </div>
               <p className="mt-1 text-xs text-[var(--es-text-muted)]">
@@ -173,17 +179,17 @@ export default function PricingPage() {
               </div>
               <div className="mt-4 flex items-end gap-1">
                 <span className="text-4xl font-semibold tabular-nums text-[var(--es-text)]">
-                  {annual ? "$7.99" : "$9.99"}
+                  {annual ? "₹167" : "₹249"}
                 </span>
                 <span className="mb-1.5 text-sm text-[var(--es-text-muted)]">/ month</span>
               </div>
               {annual ? (
                 <p className="mt-1 text-xs text-emerald-400">
-                  Billed as $95.88 / year — save $23.88
+                  Billed as ₹1,999 / year — save ₹989
                 </p>
               ) : (
                 <p className="mt-1 text-xs text-[var(--es-text-muted)]">
-                  Billed monthly · cancel anytime
+                  Billed monthly · cancel anytime · paid in INR
                 </p>
               )}
             </div>
@@ -208,9 +214,9 @@ export default function PricingPage() {
         {/* ── Trust row ────────────────────────────────────── */}
         <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-xs text-[var(--es-text-muted)]">
           {[
-            { icon: "🔒", text: "Secure payments via Razorpay" },
+            { icon: "🔒", text: "Secure INR payments via Razorpay" },
             { icon: "✦", text: "Cancel any time from Settings" },
-            { icon: "🌙", text: "Your data stays yours, always" },
+            { icon: "🇮🇳", text: "Made for India · Priced for India" },
             { icon: "💬", text: "Responsive human support" },
           ].map((t) => (
             <span key={t.text} className="flex items-center gap-1.5">
