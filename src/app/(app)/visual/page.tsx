@@ -466,7 +466,7 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
           numFrames,
           fps,
         }),
-      }, { timeoutMs: 60_000 });
+      }, { timeoutMs: 180_000 });
       if (!groundRes.ok) {
         const msg = await groundRes.text().catch(() => groundRes.statusText);
         throw new Error(msg.slice(0, 300));
