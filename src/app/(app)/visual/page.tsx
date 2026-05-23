@@ -6,7 +6,7 @@
 
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { apiJson, apiFetch } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
@@ -417,21 +417,6 @@ function VideoTab({ personas, uid }: { personas: Persona[]; uid: string | null }
   const [groundedPrompt, setGroundedPrompt] = useState<string | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
-
-  // Heartbeat — keep Kaggle/ngrok session alive by pinging every 90s
-  useEffect(() => {
-    if (!KAGGLE_API_URL) return;
-    const id = setInterval(() => {
-      fetch(`${KAGGLE_API_URL.replace(/\/generate$/, "")}/health`, {
-        method: "GET", signal: AbortSignal.timeout(5_000),
-      }).catch(() => {
-        // fallback: try root URL
-        fetch(KAGGLE_API_URL.replace(/\/generate$/, ""), { method: "HEAD", signal: AbortSignal.timeout(5_000) })
-          .catch(() => {/* silent */});
-      });
-    }, 90_000);
-    return () => clearInterval(id);
-  }, []);
 
   // Reference preview (same as image tab)
   const refsQuery = useQuery({
