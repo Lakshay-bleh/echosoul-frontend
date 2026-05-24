@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { usePersonaVoice } from "@/hooks/use-persona-voice";
 import { ChatFirstReplyFeedback } from "@/components/chat-first-reply-feedback";
 import { CrisisComposerHint } from "@/components/crisis-composer-hint";
 import { PersonaFeedbackWidget } from "@/components/persona-feedback-widget";
@@ -121,6 +122,82 @@ function IconMore({ className }: { className?: string }) {
   );
 }
 
+function IconSpeaker({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  );
+}
+
+function IconStop({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden
+    >
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+    </svg>
+  );
+}
+
+function IconThumbUp({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z" />
+      <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+    </svg>
+  );
+}
+
+function IconThumbDown({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z" />
+      <path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" />
+    </svg>
+  );
+}
+
 function UserMessageBubble({
   m,
   busy,
@@ -216,17 +293,64 @@ function AssistantMessageBubble({
   canRetry,
   personaInitials,
   personaAvatarUrl,
+  personaId,
   onCopy,
   onRetry,
+  onSpeak,
+  onSendFeedback,
+  speakingMessageId,
+  loadingMessageId,
 }: {
   m: Message;
   busy: boolean;
   canRetry: boolean;
   personaInitials: string;
   personaAvatarUrl?: string | null;
+  personaId: string | null;
   onCopy: (t: string) => void;
   onRetry: () => void;
+  onSpeak: (text: string, id: string) => void;
+  onSendFeedback: (signal: "positive" | "negative", context: string) => void;
+  speakingMessageId: string | null;
+  loadingMessageId: string | null;
 }) {
+  const isLoading = loadingMessageId === m.id;
+  const isSpeakingThis = speakingMessageId === m.id;
+  const [showFeedbackRow, setShowFeedbackRow] = useState(false);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Track whether this message was the one being spoken (so we show feedback on end)
+  const wasSpokenRef = useRef(false);
+
+  function handleSpeakClick() {
+    wasSpokenRef.current = true;
+    onSpeak(m.content, m.id);
+  }
+
+  // Show feedback row for 3s after this message finishes speaking
+  useEffect(() => {
+    if (isSpeakingThis) {
+      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+      setShowFeedbackRow(false);
+    } else if (wasSpokenRef.current && !isSpeakingThis && loadingMessageId !== m.id) {
+      // Speech for this message ended
+      wasSpokenRef.current = false;
+      setShowFeedbackRow(true);
+      feedbackTimerRef.current = setTimeout(() => {
+        setShowFeedbackRow(false);
+      }, 3000);
+    }
+    return () => {
+      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSpeakingThis]);
+
+  function handleFeedback(signal: "positive" | "negative") {
+    onSendFeedback(signal, m.content.slice(0, 100));
+    setShowFeedbackRow(false);
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+  }
+
   return (
     <div className="es-fade-up flex justify-start gap-3">
       {personaAvatarUrl ? (
@@ -272,7 +396,48 @@ function AssistantMessageBubble({
               Regenerate
             </button>
           ) : null}
+          {personaId ? (
+            <button
+              type="button"
+              disabled={busy || (!!loadingMessageId && loadingMessageId !== m.id)}
+              onClick={handleSpeakClick}
+              title={isSpeakingThis ? "Stop speaking" : isLoading ? "Loading voice…" : "Speak message"}
+              className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] disabled:opacity-40 ${
+                isSpeakingThis
+                  ? "text-[var(--es-brand-2)] hover:bg-white/10"
+                  : "text-slate-400 hover:bg-white/10 hover:text-slate-100"
+              }`}
+            >
+              {isLoading ? (
+                <IconSpinner className="h-3 w-3 animate-spin" />
+              ) : isSpeakingThis ? (
+                <IconStop className="h-3.5 w-3.5" />
+              ) : (
+                <IconSpeaker className="h-3.5 w-3.5" />
+              )}
+            </button>
+          ) : null}
         </div>
+        {showFeedbackRow ? (
+          <div className="mt-1 flex gap-1">
+            <button
+              type="button"
+              onClick={() => handleFeedback("positive")}
+              title="Good voice"
+              className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] text-slate-400 hover:bg-white/10 hover:text-emerald-300"
+            >
+              <IconThumbUp className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleFeedback("negative")}
+              title="Bad voice"
+              className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] text-slate-400 hover:bg-white/10 hover:text-rose-300"
+            >
+              <IconThumbDown className="h-3 w-3" />
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -553,6 +718,40 @@ export default function ChatPage() {
   });
 
   const personaId = convQuery.data?.persona?.id ?? null;
+
+  // ── Persona voice (TTS) ────────────────────────────────────────────────────
+  const {
+    speak: speakMessage,
+    speaking: isSpeaking,
+    loadingId: voiceLoadingId,
+    sendFeedback: sendVoiceFeedback,
+  } = usePersonaVoice(personaId);
+
+  // Track which message is currently speaking (loadingId covers the request phase,
+  // speaking covers the actual playback phase — we capture the messageId manually)
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+
+  async function handleSpeak(text: string, messageId: string) {
+    if (isSpeaking && speakingMessageId === messageId) {
+      // Stop currently speaking message
+      setSpeakingMessageId(null);
+      await speakMessage(text, messageId); // this will cancel since speaking=true
+      return;
+    }
+    setSpeakingMessageId(messageId);
+    try {
+      await speakMessage(text, messageId);
+    } finally {
+      // onend/onerror in the hook sets speaking=false; clear our tracking
+      setSpeakingMessageId(null);
+    }
+  }
+
+  function handleVoiceFeedback(signal: "positive" | "negative", context: string) {
+    if (!personaId) return;
+    void sendVoiceFeedback(personaId, signal, context);
+  }
+
   const personaQuery = useQuery({
     queryKey: ["persona", personaId, uid],
     queryFn: () =>
@@ -1358,8 +1557,13 @@ export default function ChatPage() {
                     canRetry={lastIsAssistant && m.id === last?.id}
                     personaInitials={personaInitials}
                     personaAvatarUrl={personaQuery.data?.avatarUrl}
+                    personaId={personaId}
                     onCopy={(t) => void copyText(t)}
                     onRetry={() => void onRetryAssistant()}
+                    onSpeak={(text, id) => void handleSpeak(text, id)}
+                    onSendFeedback={handleVoiceFeedback}
+                    speakingMessageId={isSpeaking ? speakingMessageId : null}
+                    loadingMessageId={voiceLoadingId}
                   />
                 );
               return (
