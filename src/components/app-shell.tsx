@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BehaviorBinder } from "@/components/behavior-binder";
 import { AppearancePatternOverlay } from "@/components/personalization/appearance-pattern-overlay";
 import { ConversationSidebar } from "@/components/ops/conversation-sidebar";
@@ -28,6 +28,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("sidebar-collapsed") === "1";
   });
+
+  // Expose sidebar width as CSS custom property on :root so fixed-positioned
+  // children (like the memories batch bar) can align correctly.
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--sidebar-w",
+      collapsed ? "60px" : "256px",
+    );
+  }, [collapsed]);
 
   function toggleSidebar() {
     const next = !collapsed;

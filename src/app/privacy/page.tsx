@@ -75,7 +75,7 @@ export default function PrivacyPage() {
         <div className="space-y-10">
           <Section title="1. Who We Are">
             <p>
-              EchoSoul is operated by <strong className="text-white">NeuroNerp Technologies</strong>
+              EchoSoul is operated by <strong className="text-white">EchoSoul Technologies</strong>
               &nbsp;(&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). For privacy inquiries, contact us at{" "}
               <a href="mailto:privacy@echosoul.app" className="text-violet-400 hover:underline">
                 privacy@echosoul.app

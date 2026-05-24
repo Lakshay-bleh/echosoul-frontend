@@ -32,12 +32,12 @@ import type {
 
 type Space = { key: string; label: string; blurb: string; emoji: string };
 const SPACES: Space[] = [
-  { key: "lounge", label: "Lounge", blurb: "Daily check-ins & small wins", emoji: "" },
-  { key: "stories", label: "Stories", blurb: "Long-form reflections", emoji: "" },
-  { key: "wellbeing", label: "Wellbeing", blurb: "Mood, sleep, body", emoji: "" },
-  { key: "support", label: "Support", blurb: "Ask for or offer help", emoji: "" },
-  { key: "memories", label: "Memories", blurb: "Share gentle moments", emoji: "" },
-  { key: "creative", label: "Creative", blurb: "Art, words, sound", emoji: "" },
+  { key: "lounge", label: "Lounge", blurb: "Daily check-ins & small wins", emoji: "☕" },
+  { key: "stories", label: "Stories", blurb: "Long-form reflections", emoji: "📖" },
+  { key: "wellbeing", label: "Wellbeing", blurb: "Mood, sleep, body", emoji: "🌿" },
+  { key: "support", label: "Support", blurb: "Ask for or offer help", emoji: "🤝" },
+  { key: "memories", label: "Memories", blurb: "Share gentle moments", emoji: "🫧" },
+  { key: "creative", label: "Creative", blurb: "Art, words, sound", emoji: "🎨" },
 ];
 
 type Sort = "new" | "top";

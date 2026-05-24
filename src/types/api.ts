@@ -20,6 +20,96 @@ export type VoiceProfile = {
   createdAt: string;
 };
 
+// ── Adaptive voice profile types ──────────────────────────────────────────────
+
+export type EmotionModulation = {
+  rateMultiplier: number;
+  pitchOffset: number;
+  breathiness: number;
+  pauseDensity: number;
+  energy: number;
+  warmth: number;
+};
+
+export type ProsodyProfile = {
+  pauseDensity: number;
+  cadenceVariability: number;
+  emphasisPattern: "head" | "tail" | "distributed";
+  breathRate: number;
+  fillerWords: string[];
+  naturalPauses: boolean;
+};
+
+export type SynthesisConfig = {
+  provider: "web-speech" | "qwen-tts" | "elevenlabs" | "custom";
+  streamingEnabled: boolean;
+  chunkSizeMs: number;
+  firstChunkTargetMs: number;
+  interruptible: boolean;
+  sampleRate: number;
+  encoding: "pcm16" | "mp3" | "opus";
+  model?: string;
+};
+
+export type ModulationSettingsPayload = {
+  pitch: number;
+  speed: number;
+  warmth: number;
+  expressiveness: number;
+  breathiness: number;
+  clarity: number;
+  resonance: number;
+  energy: number;
+  pauseDensity: number;
+  emotionalIntensity: number;
+};
+
+export type VoiceCharacteristics = {
+  genderExpression: "masculine" | "feminine" | "androgynous";
+  ageRange: "child" | "teen" | "young-adult" | "adult" | "mature" | "elderly";
+  speakingRhythm: "deliberate" | "flowing" | "staccato" | "variable";
+  conversationalEnergy: "calm" | "moderate" | "animated" | "intense";
+  humorStyle: "dry" | "warm" | "playful" | "absent";
+  accent: string;
+  warmthLevel: number;
+  dominance: number;
+  pitchBehavior: "stable" | "expressive" | "rising" | "falling";
+};
+
+export type AdaptiveVoiceSettings = {
+  emotionTuning: Record<string, EmotionModulation>;
+  prosodyProfile: ProsodyProfile;
+  synthesisConfig: SynthesisConfig;
+  modulationSettings: ModulationSettingsPayload;
+  voiceCharacteristics: VoiceCharacteristics;
+  embeddingRef?: string;
+  lastInferredAt?: string;
+  inferenceVersion?: number;
+};
+
+/** Full adaptive voice profile returned by GET /voice/profile/:personaId */
+export type AdaptiveVoiceProfile = {
+  id: string;
+  personaId: string;
+  name: string;
+  provider: string | null;
+  providerVoiceId: string | null;
+  sampleUrl: string | null;
+  isCloned: boolean;
+  consentVerified: boolean;
+  watermarkEnabled: boolean;
+  settings: AdaptiveVoiceSettings;
+  updatedAt: string;
+};
+
+/** Voice clone job — returned by POST /voice/clone */
+export type VoiceCloneJob = {
+  jobId: string;
+  status: "PENDING" | "PROCESSING" | "DONE" | "FAILED";
+  errorMessage: string | null;
+  speakerProfile: Record<string, unknown> | null;
+};
+
 export type Persona = {
   id: string;
   userId: string;
@@ -184,6 +274,8 @@ export type ChatReply = {
   reply: string;
   messageId: string;
   conversationId: string;
+  /** Backend sets true when the user message matched crisis / self-harm patterns. */
+  crisisDetected?: boolean;
 };
 
 export type UserMemoryType =

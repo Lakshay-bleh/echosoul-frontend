@@ -10,6 +10,7 @@ import { UpgradeModal } from "@/components/pricing/upgrade-modal";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { BugReportButton } from "@/components/bug-report-button";
 import { FocusGuardian } from "@/components/focus-guardian";
+import { ToastProvider } from "@/components/ui/toast";
 import { attachGlobalListeners } from "@/lib/error-reporter";
 
 /** Attaches window.onerror + unhandledrejection listeners once at startup. */
@@ -38,7 +39,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <AnalyticsRuntime>
               <ErrorBoundary>
                 <GlobalMonitoring />
-                {children}
+                <ToastProvider>
+                  {children}
+                </ToastProvider>
               </ErrorBoundary>
             </AnalyticsRuntime>
             <UpgradeModal />

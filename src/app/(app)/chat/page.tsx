@@ -122,6 +122,7 @@ export default function ChatListPage() {
   const [selectedPersonaId, setSelectedPersonaId] = useState("");
   const [title, setTitle] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // ── Search / filter / sort ────────────────────────────────────────
   const [search, setSearch] = useState("");
@@ -221,15 +222,13 @@ export default function ChatListPage() {
 
   const canStart = !!selectedPersonaId && !create.isPending;
 
-  async function onDelete(c: ConversationWithPersona) {
-    const ok = window.confirm(
-      `Delete "${c.title || "Untitled conversation"}"? This cannot be undone.`,
-    );
-    if (!ok) return;
+  async function onDelete(id: string) {
     try {
-      await remove.mutateAsync(c.id);
+      await remove.mutateAsync(id);
     } catch {
       /* surfaced via cache rollback */
+    } finally {
+      setDeleteConfirmId(null);
     }
   }
 
@@ -507,33 +506,54 @@ export default function ChatListPage() {
                         </div>
                       </Link>
 
-                      {/* Action buttons */}
-                      <div className="flex shrink-0 items-center gap-1 opacity-100 transition md:opacity-60 md:group-hover:opacity-100">
-                        <button
-                          type="button"
-                          onClick={() => togglePin.mutate(c)}
-                          disabled={togglingPin || deleting}
-                          title={c.pinned ? "Unpin" : "Pin"}
-                          aria-label={c.pinned ? "Unpin conversation" : "Pin conversation"}
-                          className={`grid h-8 w-8 place-items-center rounded-full border transition ${
-                            c.pinned
-                              ? "border-[var(--es-accent-border)] bg-[var(--es-accent-soft)] text-[var(--es-accent-hover)]"
-                              : "border-[var(--es-border)] text-[var(--es-text-soft)] hover:border-violet-500/40 hover:text-[var(--es-text)]"
-                          } disabled:opacity-40`}
-                        >
-                          <IconPin filled={c.pinned} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDelete(c)}
-                          disabled={togglingPin || deleting}
-                          title="Delete"
-                          aria-label="Delete conversation"
-                          className="grid h-8 w-8 place-items-center rounded-full border border-[var(--es-border)] text-[var(--es-text-soft)] transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
-                        >
-                          <IconTrash />
-                        </button>
-                      </div>
+                      {/* Action buttons / inline delete confirm */}
+                      {deleteConfirmId === c.id ? (
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="hidden text-xs text-[var(--es-text-soft)] sm:block">Delete?</span>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(null)}
+                            className="rounded-full border border-[var(--es-border)] px-3 py-1.5 text-xs text-[var(--es-text-soft)] hover:border-violet-500/40"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(c.id)}
+                            disabled={deleting}
+                            className="rounded-full bg-rose-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                          >
+                            {deleting ? "…" : "Delete"}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex shrink-0 items-center gap-1 opacity-100 transition md:opacity-60 md:group-hover:opacity-100">
+                          <button
+                            type="button"
+                            onClick={() => togglePin.mutate(c)}
+                            disabled={togglingPin || deleting}
+                            title={c.pinned ? "Unpin" : "Pin"}
+                            aria-label={c.pinned ? "Unpin conversation" : "Pin conversation"}
+                            className={`grid h-10 w-10 place-items-center rounded-full border transition ${
+                              c.pinned
+                                ? "border-[var(--es-accent-border)] bg-[var(--es-accent-soft)] text-[var(--es-accent-hover)]"
+                                : "border-[var(--es-border)] text-[var(--es-text-soft)] hover:border-violet-500/40 hover:text-[var(--es-text)]"
+                            } disabled:opacity-40`}
+                          >
+                            <IconPin filled={c.pinned} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteConfirmId(c.id)}
+                            disabled={togglingPin || deleting}
+                            title="Delete"
+                            aria-label="Delete conversation"
+                            className="grid h-10 w-10 place-items-center rounded-full border border-[var(--es-border)] text-[var(--es-text-soft)] transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-40"
+                          >
+                            <IconTrash />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </li>
                 );

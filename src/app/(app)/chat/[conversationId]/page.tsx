@@ -675,6 +675,10 @@ export default function ChatPage() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   // Tracks hasMore from the most-recently-fetched older page so the button hides correctly.
   const [olderHasMore, setOlderHasMore] = useState(false);
+  // Crisis resources banner — set true when backend returns crisisDetected:true
+  const [showCrisisBanner, setShowCrisisBanner] = useState(false);
+  // Inline delete-thread confirmation
+  const [confirmDelete, setConfirmDelete] = useState(false);
   // Voice input
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -853,6 +857,9 @@ export default function ChatPage() {
     },
     onSuccess: async (_data, _vars, ctx) => {
       track("chat_reply_received", { conversationId });
+      if (_data.reply.crisisDetected) {
+        setShowCrisisBanner(true);
+      }
       await qc.invalidateQueries({ queryKey: msgKey });
       // Refresh the conversation so auto-generated title appears.
       void qc.invalidateQueries({
@@ -1260,15 +1267,13 @@ export default function ChatPage() {
   }
 
   async function onDeleteChat() {
-    if (
-      !window.confirm(
-        "Delete this entire chat? All messages will be removed. This cannot be undone.",
-      )
-    ) {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
       return;
     }
     setSendError(null);
     setShowMenu(false);
+    setConfirmDelete(false);
     try {
       await deleteChatMutation.mutateAsync();
     } catch (err) {
@@ -1384,9 +1389,14 @@ export default function ChatPage() {
               {displayTitle}
             </button>
           )}
-          <p className="truncate text-[11px] text-[var(--es-text-muted)]">
-            {personaName}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="truncate text-[11px] text-[var(--es-text-muted)]">
+              {personaName}
+            </p>
+            <span className="shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold uppercase tracking-widest bg-violet-500/20 text-violet-300 border border-violet-500/25">
+              AI
+            </span>
+          </div>
         </div>
         <div className="relative flex shrink-0 items-center gap-2">
           <Link
@@ -1430,14 +1440,39 @@ export default function ChatPage() {
               >
                 All threads
               </Link>
-              <button
-                type="button"
-                disabled={aiBusy}
-                onClick={() => void onDeleteChat()}
-                className="block w-full px-3 py-2 text-left text-rose-300 hover:bg-rose-500/10 disabled:opacity-40"
-              >
-                {deleteChatMutation.isPending ? "Deleting…" : "Delete thread"}
-              </button>
+              {confirmDelete ? (
+                <div className="border-t border-[var(--es-border)] px-3 py-2">
+                  <p className="mb-2 text-[11px] text-rose-200/90">
+                    Delete all messages? This cannot be undone.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="flex-1 rounded-lg border border-[var(--es-border)] py-1.5 text-[11px] text-[var(--es-text-soft)] hover:bg-white/5"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteChatMutation.isPending}
+                      onClick={() => void onDeleteChat()}
+                      className="flex-1 rounded-lg bg-rose-500/80 py-1.5 text-[11px] font-semibold text-white hover:bg-rose-500 disabled:opacity-40"
+                    >
+                      {deleteChatMutation.isPending ? "Deleting…" : "Delete"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={aiBusy}
+                  onClick={() => void onDeleteChat()}
+                  className="block w-full px-3 py-2 text-left text-rose-300 hover:bg-rose-500/10 disabled:opacity-40"
+                >
+                  Delete thread
+                </button>
+              )}
             </div>
           ) : null}
         </div>
@@ -1620,6 +1655,37 @@ export default function ChatPage() {
           <div ref={bottomRef} />
         </div>
       </div>
+
+      {/* CRISIS RESOURCES BANNER — shown when backend detects crisis signals */}
+      {showCrisisBanner ? (
+        <div className="shrink-0 border-t border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 sm:px-6">
+          <div className="mx-auto flex w-full max-w-3xl items-start gap-3">
+            <span className="mt-0.5 text-lg leading-none" aria-hidden>🧡</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-semibold text-amber-200">
+                It sounds like you might be going through something difficult.
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-amber-100/70">
+                If you need someone to talk to, free support is available right now:
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-amber-100/90">
+                <span>iCall: <strong>9152987821</strong></span>
+                <span>Vandrevala Foundation: <strong>1860-2662-345</strong> (24 × 7)</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCrisisBanner(false)}
+              aria-label="Dismiss"
+              className="shrink-0 rounded-md p-1 text-amber-200/60 hover:bg-amber-500/20 hover:text-amber-100"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {/* COMPOSER — sticky at the bottom of the shell */}
       <div className="shrink-0 border-t border-[var(--es-border)] bg-[var(--es-overlay)] backdrop-blur-xl">

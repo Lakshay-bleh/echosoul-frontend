@@ -5,6 +5,7 @@
  * All forms use --es-* tokens. No emojis. Functionality preserved end-to-end.
  */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { UpgradeButton } from "@/components/pricing/upgrade-button";
@@ -191,11 +192,15 @@ function WallpaperPicker({
 }
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const uid = user?.uid ?? null;
   const qc = useQueryClient();
+  const router = useRouter();
   const hydrated = useRef(false);
   const [upgradedBanner, setUpgradedBanner] = useState(false);
+  // Account deletion flow state
+  const [deleteStep, setDeleteStep] = useState<"idle" | "confirm" | "typing">("idle");
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -308,6 +313,17 @@ export default function SettingsPage() {
         body: JSON.stringify(body),
       }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["settings", uid] }),
+  });
+
+  /** Self-service account deletion — soft-deletes, then signs out and redirects. */
+  const deleteAccountMut = useMutation({
+    mutationFn: () => apiJson<{ id: string }>("/users/me", { method: "DELETE" }),
+    onSuccess: async () => {
+      try {
+        await logout();
+      } catch { /* ignore */ }
+      router.replace("/");
+    },
   });
   const profileMut = useMutation({
     mutationFn: async (body: { displayName?: string; username?: string; bio?: string; photoURL?: string }) => {
@@ -838,17 +854,86 @@ export default function SettingsPage() {
                       </p>
                     </Link>
                   </div>
-                  <p className="mt-5 text-xs leading-relaxed text-[var(--es-text-faint)]">
-                    A one-tap account export and full account-deletion flow are on the roadmap — for an
-                    immediate export or full-account deletion right now, email{" "}
-                    <a
-                      href="mailto:privacy@echosoul.app"
-                      className="font-semibold text-[var(--es-accent-hover)] hover:underline"
-                    >
-                      privacy@echosoul.app
-                    </a>{" "}
-                    and we&apos;ll process it within 14 days.
-                  </p>
+                  {/* ── Danger zone: Delete account ─────────────────── */}
+                  <div className="mt-6 rounded-2xl border border-rose-500/25 bg-rose-500/[0.04] p-5">
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-rose-400">
+                      Danger zone
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[var(--es-text-soft)]">
+                      Permanently delete your account and all associated data — personas,
+                      memories, journal entries, and conversations. This action enters a{" "}
+                      <strong className="text-[var(--es-text)]">30-day grace period</strong>{" "}
+                      after which everything is permanently removed. You cannot undo this.
+                    </p>
+
+                    {deleteStep === "idle" ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteStep("confirm")}
+                        className="mt-4 rounded-full border border-rose-500/40 px-5 py-2.5 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/15"
+                      >
+                        Delete my account
+                      </button>
+                    ) : deleteStep === "confirm" ? (
+                      <div className="mt-4 space-y-3">
+                        <p className="text-sm font-semibold text-rose-300">
+                          Are you sure? This cannot be undone.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDeleteStep("typing")}
+                            className="rounded-full bg-rose-600/90 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-500"
+                          >
+                            Yes, I want to delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteStep("idle")}
+                            className="rounded-full border border-[var(--es-border)] px-5 py-2.5 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-4 space-y-3">
+                        <p className="text-sm text-rose-300">
+                          Type <strong>DELETE</strong> to confirm permanent deletion:
+                        </p>
+                        <input
+                          value={deleteConfirmText}
+                          onChange={(e) => setDeleteConfirmText(e.target.value)}
+                          placeholder="DELETE"
+                          className="w-full max-w-xs rounded-xl border border-rose-500/40 bg-[var(--es-bg-2)] px-4 py-2.5 text-sm font-mono text-[var(--es-text)] outline-none focus:border-rose-400/70 focus:ring-2 focus:ring-rose-500/20"
+                        />
+                        {deleteAccountMut.isError ? (
+                          <p className="text-xs text-rose-300">
+                            {deleteAccountMut.error instanceof Error
+                              ? deleteAccountMut.error.message
+                              : "Deletion failed. Please try again or email privacy@echosoul.app."}
+                          </p>
+                        ) : null}
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={deleteConfirmText !== "DELETE" || deleteAccountMut.isPending}
+                            onClick={() => void deleteAccountMut.mutateAsync()}
+                            className="rounded-full bg-rose-600/90 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {deleteAccountMut.isPending ? "Deleting…" : "Delete permanently"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setDeleteStep("idle"); setDeleteConfirmText(""); }}
+                            className="rounded-full border border-[var(--es-border)] px-5 py-2.5 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </SectionCard>

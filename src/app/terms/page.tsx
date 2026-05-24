@@ -63,7 +63,7 @@ export default function TermsPage() {
           </p>
           <p className="mt-4 text-sm leading-relaxed text-[#b4b8cc]">
             These Terms of Service (&quot;Terms&quot;) govern your access to and use of EchoSoul, operated by
-            NeuroNerp Technologies (&quot;EchoSoul&quot;, &quot;we&quot;, &quot;us&quot;). By creating an account or using our
+            EchoSoul Technologies (&quot;EchoSoul&quot;, &quot;we&quot;, &quot;us&quot;). By creating an account or using our
             service, you agree to these Terms. Please read them carefully.
           </p>
           <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-500/[0.05] px-5 py-4 text-sm text-[#b4b8cc]">
@@ -147,7 +147,7 @@ export default function TermsPage() {
           <Section title="6. Intellectual Property">
             <p>
               The EchoSoul name, logo, product design, and underlying technology are the intellectual
-              property of NeuroNerp Technologies. You may not use our branding without written permission.
+              property of EchoSoul Technologies. You may not use our branding without written permission.
             </p>
             <p>
               AI-generated outputs in your conversations are provided for your personal use. We make no
@@ -178,7 +178,7 @@ export default function TermsPage() {
 
           <Section title="8. Limitation of Liability">
             <p>
-              To the maximum extent permitted by applicable law, EchoSoul and NeuroNerp Technologies shall
+              To the maximum extent permitted by applicable law, EchoSoul and EchoSoul Technologies shall
               not be liable for any indirect, incidental, special, consequential, or punitive damages
               arising from your use of the service, including but not limited to emotional distress, loss
               of data, or business losses.
@@ -222,7 +222,7 @@ export default function TermsPage() {
 
           <Section title="13. Contact">
             <div className="mt-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-              <p className="font-semibold text-white">NeuroNerp Technologies — EchoSoul Legal</p>
+              <p className="font-semibold text-white">EchoSoul Technologies — EchoSoul Legal</p>
               <p className="mt-1">
                 Email:{" "}
                 <a href="mailto:legal@echosoul.app" className="text-violet-400 hover:underline">

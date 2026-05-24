@@ -220,32 +220,50 @@ export default function PersonasPage() {
               </p>
 
               <div className="mt-auto pt-4">
-                <div className="flex flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  {/* Primary CTA */}
                   <button
                     type="button"
                     disabled={startChatMut.isPending}
                     onClick={() => startChatMut.mutate(p.id)}
-                    className="rounded-full bg-[var(--es-accent)] px-5 py-2 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
+                    className="flex-1 rounded-full bg-[var(--es-accent)] px-4 py-2 text-sm font-semibold text-white shadow-lg hover:opacity-90 disabled:opacity-40"
                   >
                     {startChatMut.isPending && startChatMut.variables === p.id ? "…" : "Talk"}
                   </button>
-                  <Link
-                    href={`/personas/${p.id}`}
-                    className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
-                  >
-                    Profile
-                  </Link>
+                  {/* Secondary icon-only buttons */}
                   <Link
                     href={`/memories?personaId=${encodeURIComponent(p.id)}`}
-                    className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
+                    title="Memories"
+                    aria-label="Memories"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--es-border)] text-[var(--es-text-muted)] transition hover:border-violet-500/40 hover:text-[var(--es-text)]"
                   >
-                    Memories
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <path d="M3 9h18" />
+                      <path d="M9 21V9" />
+                    </svg>
                   </Link>
                   <Link
                     href={`/personas/${p.id}/edit`}
-                    className="rounded-full border border-[var(--es-border)] px-4 py-2 text-sm text-[var(--es-text-soft)] hover:border-violet-500/40"
+                    title="Edit persona"
+                    aria-label="Edit persona"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--es-border)] text-[var(--es-text-muted)] transition hover:border-violet-500/40 hover:text-[var(--es-text)]"
                   >
-                    Edit
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                  </Link>
+                  <Link
+                    href={`/personas/${p.id}`}
+                    title="View profile"
+                    aria-label="View profile"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--es-border)] text-[var(--es-text-muted)] transition hover:border-violet-500/40 hover:text-[var(--es-text)]"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <circle cx="12" cy="7" r="4" />
+                      <path d="M4 21v-1a8 8 0 0116 0v1" />
+                    </svg>
                   </Link>
                 </div>
               </div>

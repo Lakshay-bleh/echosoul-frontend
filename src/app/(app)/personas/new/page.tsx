@@ -381,6 +381,28 @@ export default function PersonaWizardPage() {
         {step === 0 ? (
           <>
             <StepHeader index={1} total={total} title="Who are we recreating?" blurb="The basics. Add a photo if you have one — it makes the chat feel personal." />
+
+            {/* Simulation reminder — shown whenever LOVED_ONE is selected */}
+            {s.kind === "LOVED_ONE" ? (
+              <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] px-5 py-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">
+                  Important — please read
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[#b4b8cc]">
+                  EchoSoul will build an <strong className="text-white">AI simulation</strong> based
+                  entirely on what you describe here. It is <strong className="text-white">not</strong>{" "}
+                  the real person — it cannot access their memories, thoughts, or feelings. Treat
+                  every conversation as a creative reflection, not a communication with someone who
+                  has passed or is absent.
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-amber-200/75">
+                  If you find yourself struggling with grief, please consider speaking with a
+                  counsellor alongside using EchoSoul. The AI is here to support reflection, not to
+                  replace professional grief support.
+                </p>
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Their name (or how you call them)">
                 <input value={s.name} onChange={(e) => patch({ name: e.target.value })} className={inputCls} maxLength={200} placeholder="Dadi, Maa, Ravi-uncle…" />

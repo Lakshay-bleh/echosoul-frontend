@@ -675,78 +675,97 @@ function DashboardContent() {
         </section>
       ) : null}
 
-      <section
-        className={`rounded-3xl border border-[var(--es-border)] bg-white/[0.03] p-6 shadow-inner shadow-white/5 ${
-          !hasPersonas && personasReady ? "opacity-40" : ""
-        }`}
-      >
-        <h2 className="text-sm font-medium uppercase tracking-wider text-rose-200/80">
-          New conversation
-        </h2>
-        {personasQuery.isLoading ? (
-          <div className="mt-4 space-y-3">
-            <div className="h-10 animate-pulse rounded-xl bg-white/10" />
-            <div className="h-10 animate-pulse rounded-xl bg-white/10" />
-          </div>
-        ) : (
-          <form
-            onSubmit={createConversation}
-            className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end"
-          >
-            <label className="flex-1 text-xs text-[var(--es-text-muted)]">
-              Persona
-              <select
-                value={personaId}
-                onChange={(e) => setPersonaId(e.target.value)}
-                disabled={!hasPersonas}
-                className="mt-1.5 w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2.5 text-sm text-[var(--es-text)] outline-none focus:border-rose-400/40 disabled:cursor-not-allowed disabled:opacity-50"
-                required
-              >
-                <option value="">Choose…</option>
-                {personaOptions.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex-1 text-xs text-[var(--es-text-muted)]">
-              Title{" "}
-              <span className="font-normal text-[var(--es-text-faint)]">(optional)</span>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                disabled={!hasPersonas}
-                className="mt-1.5 w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2.5 text-sm text-[var(--es-text)] outline-none focus:border-rose-400/40 disabled:opacity-50"
-                placeholder="e.g. Evening check-in"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={creating || !personaId || !hasPersonas}
-              className="rounded-xl bg-rose-500/90 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rose-400 disabled:opacity-40"
-            >
-              {creating ? "Starting…" : "Open chat"}
-            </button>
-          </form>
-        )}
-        {personasQuery.isError ? (
-          <p className="mt-3 rounded-xl border border-amber-500/25 bg-amber-950/30 px-3 py-2 text-sm leading-relaxed text-amber-100/95">
-            {formatQueryError("Could not load personas.", personasQuery.error)}
+      {personasReady && !hasPersonas ? (
+        <section className="rounded-3xl border border-dashed border-violet-500/25 bg-violet-950/10 p-8 text-center">
+          <p className="text-2xl">✦</p>
+          <h2 className="mt-3 text-base font-semibold text-[var(--es-text)]">
+            Create your first persona
+          </h2>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[var(--es-text-soft)]">
+            A persona is the voice you talk to — a companion, a version of someone
+            you loved, or a character that helps you think out loud.
           </p>
-        ) : null}
-        {createError ? (
-          <p className="mt-3 text-sm text-rose-200">{createError}</p>
-        ) : null}
-        {hasPersonas ? (
+          <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <Link
+              href="/personas/templates"
+              className="rounded-full border border-violet-500/40 px-6 py-3 text-sm font-semibold text-violet-200 transition hover:bg-violet-950/40"
+            >
+              Browse templates
+            </Link>
+            <Link
+              href="/personas/new"
+              className="rounded-full bg-[var(--es-accent)] px-6 py-3 text-sm font-semibold text-white shadow-lg transition hover:opacity-90"
+            >
+              Create custom →
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <section className="rounded-3xl border border-[var(--es-border)] bg-white/[0.03] p-6 shadow-inner shadow-white/5">
+          <h2 className="text-sm font-medium uppercase tracking-wider text-rose-200/80">
+            New conversation
+          </h2>
+          {personasQuery.isLoading ? (
+            <div className="mt-4 space-y-3">
+              <div className="h-10 animate-pulse rounded-xl bg-white/10" />
+              <div className="h-10 animate-pulse rounded-xl bg-white/10" />
+            </div>
+          ) : (
+            <form
+              onSubmit={createConversation}
+              className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end"
+            >
+              <label className="flex-1 text-xs text-[var(--es-text-muted)]">
+                Persona
+                <select
+                  value={personaId}
+                  onChange={(e) => setPersonaId(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2.5 text-sm text-[var(--es-text)] outline-none focus:border-rose-400/40"
+                  required
+                >
+                  <option value="">Choose…</option>
+                  {personaOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex-1 text-xs text-[var(--es-text-muted)]">
+                Title{" "}
+                <span className="font-normal text-[var(--es-text-faint)]">(optional)</span>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[var(--es-border)] bg-[var(--es-bg-2)] px-3 py-2.5 text-sm text-[var(--es-text)] outline-none focus:border-rose-400/40"
+                  placeholder="e.g. Evening check-in"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={creating || !personaId}
+                className="rounded-xl bg-rose-500/90 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-rose-400 disabled:opacity-40"
+              >
+                {creating ? "Starting…" : "Open chat"}
+              </button>
+            </form>
+          )}
+          {personasQuery.isError ? (
+            <p className="mt-3 rounded-xl border border-amber-500/25 bg-amber-950/30 px-3 py-2 text-sm leading-relaxed text-amber-100/95">
+              {formatQueryError("Could not load personas.", personasQuery.error)}
+            </p>
+          ) : null}
+          {createError ? (
+            <p className="mt-3 text-sm text-rose-200">{createError}</p>
+          ) : null}
           <p className="mt-3 text-xs text-[var(--es-text-muted)]">
             More voices?{" "}
             <Link href="/personas/new" className="text-rose-300 hover:underline">
               Add another persona
             </Link>
           </p>
-        ) : null}
-      </section>
+        </section>
+      )}
 
     </div>
   );

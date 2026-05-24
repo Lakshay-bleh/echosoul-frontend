@@ -465,7 +465,11 @@ function MemoriesPageContent() {
 
       {/* Batch selection bar */}
       {mainTab === "library" && selectionMode && view === "gallery" && selectedIds.size > 0 ? (
-        <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--es-border)] bg-[var(--es-overlay)]/95 px-4 py-3 shadow-[0_-8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md md:left-56">
+        <div
+          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--es-border)] bg-[var(--es-overlay)]/95 px-4 py-3 shadow-[0_-8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md"
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          style={{ left: "var(--sidebar-w, 0px)" } as any}
+        >
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
             <p className="text-sm font-semibold text-[var(--es-text)]">
               {selectedIds.size} selected
