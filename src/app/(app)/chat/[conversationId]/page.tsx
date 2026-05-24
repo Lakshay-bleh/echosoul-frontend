@@ -1009,7 +1009,7 @@ export default function ChatPage() {
     if (genIntent) {
       if (!isPaid) {
         setSendError(
-          `Image & video generation requires a paid plan. Visit /pricing to upgrade.`,
+          `Image & video generation requires a paid plan. Tap "Upgrade" in the sidebar to get Premium.`,
         );
       } else {
         const localId = `gen-${Date.now()}`;

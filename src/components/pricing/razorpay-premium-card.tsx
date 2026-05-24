@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Razorpay checkout button used on the /pricing page.
+ * Accepts the currently-selected billing plan (monthly | annual)
+ * and passes it to the order endpoint.
+ */
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,29 +12,7 @@ import { useCallback, useState } from "react";
 import { ApiHttpError, apiJson } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
 
-type RazorpayHandlerResponse = {
-  razorpay_payment_id: string;
-  razorpay_order_id: string;
-  razorpay_signature: string;
-};
-
-type RazorpayCtor = new (options: {
-  key: string;
-  amount: number;
-  currency: string;
-  order_id: string;
-  name: string;
-  description: string;
-  theme: { color: string };
-  handler: (response: RazorpayHandlerResponse) => void | Promise<void>;
-  modal?: { ondismiss?: () => void };
-}) => { open: () => void };
-
-declare global {
-  interface Window {
-    Razorpay?: RazorpayCtor;
-  }
-}
+// Window.Razorpay declared in src/types/razorpay.d.ts
 
 function loadRazorpayScript(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
@@ -44,7 +27,11 @@ function loadRazorpayScript(): Promise<void> {
   });
 }
 
-export function RazorpayPremiumCard() {
+interface RazorpayPremiumCardProps {
+  plan: "monthly" | "annual";
+}
+
+export function RazorpayPremiumCard({ plan }: RazorpayPremiumCardProps) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
@@ -72,7 +59,11 @@ export function RazorpayPremiumCard() {
         amount: number;
         currency: string;
         keyId: string;
-      }>("/billing/razorpay/order", { method: "POST" });
+        plan: string;
+      }>("/billing/razorpay/order", {
+        method: "POST",
+        body: JSON.stringify({ plan }),
+      });
 
       const fmt = new Intl.NumberFormat("en-IN", {
         style: "currency",
@@ -86,8 +77,9 @@ export function RazorpayPremiumCard() {
         currency: order.currency,
         order_id: order.orderId,
         name: "EchoSoul",
-        description: `Premium — ${fmt}`,
+        description: `Premium ${plan} — ${fmt}`,
         theme: { color: "#fb7185" },
+        prefill: { email: user?.email ?? undefined },
         handler: async (response: RazorpayHandlerResponse) => {
           setBusy(true);
           try {
@@ -99,7 +91,7 @@ export function RazorpayPremiumCard() {
                 razorpay_signature: response.razorpay_signature,
               }),
             });
-            await qc.invalidateQueries({ queryKey: ["usage-summary", uid] });
+            await qc.invalidateQueries({ queryKey: ["me"] });
             await qc.invalidateQueries({ queryKey: ["settings", uid] });
             router.push("/settings?upgraded=1");
           } catch (e) {
@@ -129,7 +121,7 @@ export function RazorpayPremiumCard() {
       setMessage(msg);
       setBusy(false);
     }
-  }, [qc, router, uid]);
+  }, [qc, router, uid, user?.email, plan]);
 
   if (loading) {
     return (
@@ -151,6 +143,8 @@ export function RazorpayPremiumCard() {
     );
   }
 
+  const amount = plan === "annual" ? "₹1,999 / year" : "₹249 / month";
+
   return (
     <div className="space-y-3">
       <button
@@ -159,11 +153,10 @@ export function RazorpayPremiumCard() {
         onClick={() => void pay()}
         className="w-full rounded-2xl bg-gradient-to-r from-rose-500 to-rose-400 px-5 py-3.5 text-center text-sm font-semibold text-white shadow-[0_0_40px_-12px_rgba(244,114,182,0.75)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? "Opening checkout…" : "Pay with Razorpay"}
+        {busy ? "Opening checkout…" : `Pay ${amount} with Razorpay`}
       </button>
       <p className="text-center text-[10px] leading-relaxed text-slate-500">
-        Cards, UPI, netbanking &amp; wallets (India). Charged in INR by Razorpay — your bank may show
-        FX for non-INR cards.
+        Cards · UPI · Netbanking · Wallets (India) · Secured by Razorpay
       </p>
       {message ? (
         <p className="rounded-xl border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-center text-xs text-amber-100/95">

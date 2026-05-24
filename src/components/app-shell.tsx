@@ -13,6 +13,7 @@ import { AppearancePatternOverlay } from "@/components/personalization/appearanc
 import { ConversationSidebar } from "@/components/ops/conversation-sidebar";
 import { useAuth } from "@/contexts/auth-context";
 import { usePersonalization } from "@/contexts/personalization-context";
+import { useUpgradeModal } from "@/contexts/upgrade-modal-context";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -20,6 +21,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isChatRoute = pathname === "/chat" || pathname.startsWith("/chat/");
   const { wallpaperDashboardUrl, wallpaperChatUrl, appearanceOverlay, appearancePattern } =
     usePersonalization();
+
+  const { open: openUpgrade } = useUpgradeModal();
 
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -161,12 +164,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
               <div className="mt-3 flex gap-2">
-                <Link
-                  href="/pricing"
-                  className="flex-1 rounded-full border border-[var(--es-border)] py-1.5 text-center text-[11px] font-medium text-[var(--es-text-muted)] transition hover:border-[var(--es-accent-border)] hover:text-[var(--es-text-soft)]"
+                <button
+                  type="button"
+                  onClick={() => openUpgrade()}
+                  className="flex-1 rounded-full border border-[var(--es-border)] py-1.5 text-center text-[11px] font-medium text-[var(--es-text-muted)] transition hover:border-[var(--es-accent-border)] hover:text-[var(--es-accent)]"
                 >
-                  Plans
-                </Link>
+                  Upgrade
+                </button>
                 <button
                   type="button"
                   onClick={() => void logout()}

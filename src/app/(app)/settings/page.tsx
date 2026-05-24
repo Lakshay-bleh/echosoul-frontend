@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { UpgradeButton } from "@/components/pricing/upgrade-button";
 import { SettingsSpotifySection } from "@/components/settings/settings-spotify-section";
 import { TrustStrip, PREMIUM_SOFT_PITCH } from "@/components/trust-strip";
 import {
@@ -921,12 +922,9 @@ export default function SettingsPage() {
               {usageQuery.data && !usageQuery.data.isPremium ? (
                 <p className="mt-4 text-xs leading-relaxed text-rose-200/85">
                   {PREMIUM_SOFT_PITCH}{" "}
-                  <Link
-                    href="/pricing"
-                    className="font-semibold text-rose-300 underline-offset-2 hover:underline"
-                  >
+                  <UpgradeButton className="font-semibold text-rose-300 underline-offset-2 hover:underline">
                     View pricing
-                  </Link>
+                  </UpgradeButton>
                   .
                 </p>
               ) : (
@@ -945,12 +943,9 @@ export default function SettingsPage() {
                 Status{" "}
                 <span className="font-semibold text-[var(--es-text)]">{data.billing.status}</span>
               </p>
-              <Link
-                href="/pricing"
-                className="mt-4 inline-flex rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90"
-              >
+              <UpgradeButton className="mt-4 inline-flex rounded-full bg-[var(--es-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-90">
                 Plans &amp; pricing
-              </Link>
+              </UpgradeButton>
               <p className="mt-3 text-xs text-[var(--es-text-soft)]">
                 Invoice history will appear here when paid plans launch.
               </p>

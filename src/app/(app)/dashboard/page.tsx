@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { UpgradeButton } from "@/components/pricing/upgrade-button";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { TrustStrip, PREMIUM_SOFT_PITCH } from "@/components/trust-strip";
 import { DashboardActivityHeatmap } from "@/components/dashboard/dashboard-activity-heatmap";
@@ -630,12 +631,9 @@ function DashboardContent() {
       {usageQuery.data && !usageQuery.data.isPremium ? (
         <div className="rounded-2xl border border-rose-400/20 bg-rose-950/20 px-4 py-3 text-sm leading-relaxed text-rose-100/90">
           <p>{PREMIUM_SOFT_PITCH}</p>
-          <Link
-            href="/pricing"
-            className="mt-2 inline-flex text-xs font-medium text-rose-300 underline-offset-2 hover:underline"
-          >
+          <UpgradeButton className="mt-2 inline-flex text-xs font-medium text-rose-300 underline-offset-2 hover:underline">
             See plans — no pressure
-          </Link>
+          </UpgradeButton>
         </div>
       ) : null}
 

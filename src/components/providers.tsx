@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { AnalyticsRuntime } from "@/components/analytics-runtime";
 import { AuthProvider } from "@/contexts/auth-context";
 import { RbacProvider } from "@/contexts/rbac-context";
+import { UpgradeModalProvider } from "@/contexts/upgrade-modal-context";
+import { UpgradeModal } from "@/components/pricing/upgrade-modal";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { BugReportButton } from "@/components/bug-report-button";
 import { FocusGuardian } from "@/components/focus-guardian";
@@ -32,12 +34,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       <AuthProvider>
         <RbacProvider>
-          <AnalyticsRuntime>
-            <ErrorBoundary>
-              <GlobalMonitoring />
-              {children}
-            </ErrorBoundary>
-          </AnalyticsRuntime>
+          <UpgradeModalProvider>
+            <AnalyticsRuntime>
+              <ErrorBoundary>
+                <GlobalMonitoring />
+                {children}
+              </ErrorBoundary>
+            </AnalyticsRuntime>
+            <UpgradeModal />
+          </UpgradeModalProvider>
         </RbacProvider>
       </AuthProvider>
       <BugReportButton />

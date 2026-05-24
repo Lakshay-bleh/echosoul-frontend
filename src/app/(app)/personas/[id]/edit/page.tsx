@@ -8,6 +8,7 @@ import { apiFetch, apiJson } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
 import { useRbac } from "@/contexts/rbac-context";
+import { useUpgradeModal } from "@/contexts/upgrade-modal-context";
 import type { CompanionStyle, Persona, VoiceProfile } from "@/types/api";
 
 const inputCls =
@@ -192,6 +193,7 @@ export default function EditPersonaPage() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const { isPaid } = useRbac();
+  const { open: openUpgrade } = useUpgradeModal();
   const uid = user?.uid ?? null;
 
   const [step, setStep] = useState(0);
@@ -544,7 +546,7 @@ export default function EditPersonaPage() {
                   <p className="font-medium text-amber-200">Paid plan required</p>
                   <p className="text-xs text-amber-200/70">
                     Voice profiles require a Basic or Premium plan.{" "}
-                    <a href="/pricing" className="underline hover:text-amber-100">Upgrade →</a>
+                    <button type="button" onClick={() => openUpgrade()} className="underline hover:text-amber-100">Upgrade →</button>
                   </p>
                 </div>
               </div>

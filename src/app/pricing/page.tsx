@@ -206,7 +206,7 @@ export default function PricingPage() {
             </ul>
 
             <div className="relative mt-8">
-              <RazorpayPremiumCard />
+              <RazorpayPremiumCard plan={annual ? "annual" : "monthly"} />
             </div>
           </div>
         </div>

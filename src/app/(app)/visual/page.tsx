@@ -11,6 +11,7 @@ import { apiJson, apiFetch } from "@/lib/api";
 import { uploadFile } from "@/lib/file-upload";
 import { useAuth } from "@/contexts/auth-context";
 import { useRbac } from "@/contexts/rbac-context";
+import { UpgradeButton } from "@/components/pricing/upgrade-button";
 import type {
   Persona,
   VisualGenerationResult,
@@ -735,12 +736,9 @@ function PaidFeatureBanner() {
           Admins also have access.
         </p>
       </div>
-      <a
-        href="/pricing"
-        className="es-btn-brand rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow"
-      >
+      <UpgradeButton className="es-btn-brand rounded-full px-6 py-2.5 text-sm font-semibold text-white shadow">
         View pricing →
-      </a>
+      </UpgradeButton>
     </div>
   );
 }
