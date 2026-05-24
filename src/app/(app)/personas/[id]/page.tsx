@@ -10,6 +10,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiJson } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
+import { VoiceProfileEditor } from "@/components/voice-profile-editor";
 import type { ConversationWithPersona, Persona } from "@/types/api";
 
 function avatarColor(seed: string): string {
@@ -77,6 +78,7 @@ export default function PersonaHubPage() {
   });
 
   const [chatErr, setChatErr] = useState<string | null>(null);
+  const [showVoiceStudio, setShowVoiceStudio] = useState(false);
   const startChat = useMutation({
     mutationFn: () =>
       apiJson<ConversationWithPersona>("/conversations", {
@@ -173,6 +175,17 @@ export default function PersonaHubPage() {
               >
                 Memories
               </Link>
+              <button
+                type="button"
+                onClick={() => setShowVoiceStudio((v) => !v)}
+                className={`rounded-full px-4 py-2 text-xs font-medium transition ${
+                  showVoiceStudio
+                    ? "bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/30"
+                    : "es-btn-ghost"
+                }`}
+              >
+                🎙 Voice Studio
+              </button>
             </div>
             {chatErr ? <p className="mt-2 text-xs text-rose-300">{chatErr}</p> : null}
           </div>
@@ -210,6 +223,15 @@ export default function PersonaHubPage() {
             Replace it from the Edit screen.
           </p>
         </section>
+      ) : null}
+
+      {/* VOICE STUDIO — collapsible adaptive voice editor */}
+      {showVoiceStudio ? (
+        <VoiceProfileEditor
+          personaId={personaId}
+          personaName={p.name}
+          onClose={() => setShowVoiceStudio(false)}
+        />
       ) : null}
 
       {/* PROFILE BLOCKS */}
