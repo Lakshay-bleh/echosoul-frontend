@@ -48,6 +48,7 @@ type FormState = {
   avatarUrl: string;
   voicePitch: string;
   voicePace: string;
+  voiceGender: string;
   voiceAccent: string;
   voiceLanguages: string;
   vocabularyCadence: string;
@@ -227,7 +228,7 @@ export default function EditPersonaPage() {
   // Form state
   const [form, setForm] = useState<FormState>({
     name: "", kind: "LOVED_ONE", relationship: "", region: "", description: "", avatarUrl: "",
-    voicePitch: "", voicePace: "", voiceAccent: "", voiceLanguages: "", vocabularyCadence: "",
+    voicePitch: "", voicePace: "", voiceGender: "", voiceAccent: "", voiceLanguages: "", vocabularyCadence: "",
     speechPatterns: "", voiceSampleUrl: "", companionStyle: "", humorEmotionalTone: "",
     topicsValues: "", avoidBoundaries: "", samplePhrases: "", initialGreeting: "", promptTemplate: "",
   });
@@ -252,6 +253,7 @@ export default function EditPersonaPage() {
       avatarUrl: p.avatarUrl ?? "",
       voicePitch: p.voicePitch ?? "",
       voicePace: p.voicePace ?? "",
+      voiceGender: (p as unknown as Record<string, unknown>).voiceGender as string ?? "",
       voiceAccent: p.voiceAccent ?? "",
       voiceLanguages: p.voiceLanguages ?? "",
       vocabularyCadence: p.vocabularyCadence ?? "",
@@ -279,6 +281,7 @@ export default function EditPersonaPage() {
         avatarUrl: form.avatarUrl || null,
         voicePitch: form.voicePitch || null,
         voicePace: form.voicePace || null,
+        voiceGender: form.voiceGender || null,
         voiceAccent: form.voiceAccent.trim() || null,
         voiceLanguages: form.voiceLanguages.trim() || null,
         voiceSampleUrl: form.voiceSampleUrl || null,
@@ -457,6 +460,14 @@ export default function EditPersonaPage() {
                   {PACES.map((p) => <option key={p} value={p}>{p || "—"}</option>)}
                 </select>
               </Field>
+              <Field label="Voice gender" hint="Helps EchoSoul pick the right browser voice for this persona.">
+                <select value={form.voiceGender} onChange={(e) => patch({ voiceGender: e.target.value })} className={inputCls}>
+                  <option value="">— Let AI infer from name</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="neutral">Gender-neutral</option>
+                </select>
+              </Field>
               <Field label="Accent">
                 <input value={form.voiceAccent} onChange={(e) => patch({ voiceAccent: e.target.value })} className={inputCls} placeholder="Punjabi-leaning Hindi · Soft South Indian English" />
               </Field>
@@ -600,7 +611,7 @@ export default function EditPersonaPage() {
               <ReviewRow label="Kind" value={form.kind === "LOVED_ONE" ? "Loved one" : "Companion"} />
               <ReviewRow label="Relationship" value={form.relationship} />
               <ReviewRow label="Region" value={form.region} />
-              <ReviewRow label="Voice" value={[form.voicePitch, form.voicePace, form.voiceAccent].filter(Boolean).join(" · ")} />
+              <ReviewRow label="Voice" value={[form.voiceGender, form.voicePitch, form.voicePace, form.voiceAccent].filter(Boolean).join(" · ")} />
               <ReviewRow label="Languages" value={form.voiceLanguages} />
               <ReviewRow label="Avatar" value={form.avatarUrl ? "uploaded" : "—"} />
               <ReviewRow label="Voice sample" value={form.voiceSampleUrl ? "uploaded" : "—"} />

@@ -28,7 +28,8 @@ type SectionKey =
   | "privacy"
   | "notifications"
   | "usage"
-  | "billing";
+  | "billing"
+  | "legal";
 
 const SECTIONS: { key: SectionKey; label: string }[] = [
   { key: "profile", label: "Profile" },
@@ -40,6 +41,7 @@ const SECTIONS: { key: SectionKey; label: string }[] = [
   { key: "notifications", label: "Notifications" },
   { key: "usage", label: "Usage & limits" },
   { key: "billing", label: "Billing" },
+  { key: "legal", label: "Legal & trust" },
 ];
 
 function SectionCard({
@@ -948,6 +950,70 @@ export default function SettingsPage() {
               </UpgradeButton>
               <p className="mt-3 text-xs text-[var(--es-text-soft)]">
                 Invoice history will appear here when paid plans launch.
+              </p>
+            </SectionCard>
+
+            {/* Legal & Trust */}
+            <SectionCard
+              id="legal"
+              title="Legal & Trust"
+              hint="Our commitments to you — how we handle your data, how our AI works, and how we keep the platform safe."
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  {
+                    href: "/privacy",
+                    title: "Privacy Policy",
+                    desc: "What we store, why, and how to request deletion.",
+                  },
+                  {
+                    href: "/ai-ethics",
+                    title: "AI Ethics",
+                    desc: "Our principles for responsible, safe AI in emotional contexts.",
+                  },
+                  {
+                    href: "/security",
+                    title: "Security",
+                    desc: "Encryption, auth, infrastructure controls, and responsible disclosure.",
+                  },
+                  {
+                    href: "/terms",
+                    title: "Terms of Service",
+                    desc: "Rules, rights, and obligations for using EchoSoul.",
+                  },
+                ].map((card) => (
+                  <Link
+                    key={card.href}
+                    href={card.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group rounded-2xl border border-[var(--es-border)] bg-white/[0.02] p-4 transition hover:border-violet-500/40 hover:bg-white/[0.04]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-[var(--es-text)]">{card.title}</p>
+                      <svg
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--es-text-faint)] transition group-hover:text-violet-400"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                      </svg>
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--es-text-soft)]">{card.desc}</p>
+                  </Link>
+                ))}
+              </div>
+              <p className="mt-4 text-xs leading-relaxed text-[var(--es-text-faint)]">
+                Questions about privacy or data? Email{" "}
+                <a
+                  href="mailto:privacy@echosoul.app"
+                  className="font-semibold text-[var(--es-accent-hover)] hover:underline"
+                >
+                  privacy@echosoul.app
+                </a>{" "}
+                — we respond within 14 days.
               </p>
             </SectionCard>
           </>

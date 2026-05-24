@@ -94,6 +94,8 @@ export interface UseSpotifyWebPlayerResult {
   isReady: boolean;
   /** True if the account doesn't have Spotify Premium. */
   isPremiumRequired: boolean;
+  /** True if the stored OAuth token is missing the web-playback / streaming scope. */
+  isScopeMissing: boolean;
   /** Human-readable error message, if any. */
   error: string | null;
   /** The raw SDK player instance — use for direct controls. */
@@ -109,6 +111,7 @@ export function useSpotifyWebPlayer(enabled: boolean): UseSpotifyWebPlayerResult
   const [playerState, setPlayerState] = useState<WebPlayerState | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [isPremiumRequired, setIsPremiumRequired] = useState(false);
+  const [isScopeMissing, setIsScopeMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const playerRef = useRef<SpotifyPlayerInstance | null>(null);
   // Bump this to expose updated ref value to consumers without full re-render
@@ -130,19 +133,36 @@ export function useSpotifyWebPlayer(enabled: boolean): UseSpotifyWebPlayerResult
     async function init() {
       // 1. Ensure the SDK script is loaded
       if (!window.Spotify) {
-        await new Promise<void>((resolve) => {
-          // Preserve any existing callback
+        await new Promise<void>((resolve, reject) => {
+          // Timeout: if SDK doesn't load in 20s, bail out with a clear error
+          const timeout = setTimeout(
+            () => reject(new Error("Spotify SDK took too long to load. Check your network connection.")),
+            20_000,
+          );
+
+          const done = () => { clearTimeout(timeout); resolve(); };
+
+          // Preserve any existing callback (defensive: multiple hook instances)
           const existing = window.onSpotifyWebPlaybackSDKReady;
           window.onSpotifyWebPlaybackSDKReady = () => {
             if (typeof existing === "function") existing();
-            resolve();
+            done();
           };
+
+          // If SDK already loaded between our check and here, resolve immediately
+          if (window.Spotify) { done(); return; }
+
           if (!document.querySelector(`script[src="${SDK_SCRIPT_URL}"]`)) {
             const script = document.createElement("script");
             script.src = SDK_SCRIPT_URL;
             script.async = true;
+            script.onerror = () => {
+              clearTimeout(timeout);
+              reject(new Error("Failed to load Spotify SDK script. Check your network or ad-blocker."));
+            };
             document.body.appendChild(script);
           }
+          // If script already in DOM but not ready yet, we wait for the callback above.
         });
       }
 
@@ -188,7 +208,18 @@ export function useSpotifyWebPlayer(enabled: boolean): UseSpotifyWebPlayerResult
 
       player.addListener("authentication_error", ((data: unknown) => {
         const msg = (data as { message?: string })?.message ?? "Authentication failed.";
-        if (!destroyed) setError(`Spotify auth error: ${msg}`);
+        if (!destroyed) {
+          // check_scope?scope=web-playback → 403 fires authentication_error.
+          // This means the stored Spotify token lacks the web-playback / streaming scope
+          // (connection was created before that scope was added). User must reconnect.
+          const isScopeErr = /scope|permission|forbidden|403|web-playback/i.test(msg);
+          if (isScopeErr) {
+            setIsScopeMissing(true);
+            setError("Your Spotify connection is missing a required permission (web-playback). Disconnect and reconnect Spotify in Settings to fix this.");
+          } else {
+            setError(`Spotify auth error: ${msg}`);
+          }
+        }
       }) as (data: unknown) => void);
 
       player.addListener("account_error", ((data: unknown) => {
@@ -201,7 +232,23 @@ export function useSpotifyWebPlayer(enabled: boolean): UseSpotifyWebPlayerResult
 
       player.addListener("playback_error", ((data: unknown) => {
         const msg = (data as { message?: string })?.message ?? "Playback error.";
-        if (!destroyed) setError(`Playback: ${msg}`);
+        if (!destroyed) {
+          // Scope-missing errors can also surface here (check_scope 403).
+          const isScopeErr = /scope|web-playback|permission|forbidden/i.test(msg);
+          if (isScopeErr) {
+            setIsScopeMissing(true);
+            setError("Your Spotify connection is missing a required permission. Disconnect and reconnect Spotify in Settings.");
+            return;
+          }
+          // Widevine 403 / DRM failures surface as generic "Playback error" here.
+          // They happen when the Spotify account lacks Premium (no DRM license issued).
+          const isDrmOrPremium =
+            /drm|widevine|license|encrypted|premium|not\s+available|playback\s+error/i.test(msg);
+          if (isDrmOrPremium) {
+            setIsPremiumRequired(true);
+          }
+          setError(isDrmOrPremium ? "Spotify Premium is required for in-browser playback." : `Playback: ${msg}`);
+        }
       }) as (data: unknown) => void);
 
       // 4. Connect
@@ -238,6 +285,7 @@ export function useSpotifyWebPlayer(enabled: boolean): UseSpotifyWebPlayerResult
     playerState,
     isReady,
     isPremiumRequired,
+    isScopeMissing,
     error,
     player: playerRef.current,
   };

@@ -118,11 +118,18 @@ export default function SpotifyPage() {
         </div>
         <h1 className="text-2xl font-semibold text-[var(--es-text)]">Connect Spotify</h1>
         <p className="mt-2 text-sm text-[var(--es-text-soft)]">
-          Link your Spotify account to play music directly in this browser, search tracks, and save songs to memories.
+          Link your Spotify account to search tracks, browse your library, save songs to memories, and control playback.
         </p>
-        <p className="mt-1 text-xs text-[var(--es-text-muted)]">
-          Requires Spotify Premium for in-browser playback.
-        </p>
+        <div className="mt-4 rounded-2xl border border-[var(--es-border)] bg-white/[0.03] px-4 py-3 text-left text-xs text-[var(--es-text-soft)]">
+          <p className="font-semibold text-[var(--es-text)]">Works with any Spotify account:</p>
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+            <li>Search, browse, and save songs as memories ✓</li>
+            <li>Control playback on Spotify mobile / desktop app ✓</li>
+            <li className="text-[var(--es-text-muted)]">
+              In-browser audio streaming — <span className="text-amber-300">Spotify Premium only</span>
+            </li>
+          </ul>
+        </div>
         <Link
           href="/settings"
           className="mt-6 inline-block rounded-full bg-[#1DB954] px-7 py-3 text-sm font-semibold text-black shadow-lg transition hover:bg-[#1ed760]"
@@ -153,14 +160,62 @@ function ScopeError() {
   );
 }
 
+function ScopeMissingBanner() {
+  return (
+    <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-4 text-sm text-rose-100">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 text-xl">🔑</span>
+        <div className="space-y-1.5">
+          <p className="font-semibold text-rose-100">Spotify reconnect required</p>
+          <p className="text-xs text-rose-200/80">
+            Spotify added a new required permission (<code className="rounded bg-white/10 px-1 py-0.5 font-mono">web-playback</code>)
+            for in-browser playback in 2024. Your existing connection was created before this was added, so the browser
+            player cannot authenticate.
+          </p>
+          <p className="mt-1 text-xs text-rose-200/70">
+            <strong>Fix:</strong> Go to{" "}
+            <Link href="/settings" className="underline hover:text-white">
+              Settings → Integrations
+            </Link>
+            , disconnect Spotify, then reconnect. Takes 30 seconds.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PremiumBanner({ error }: { error: string }) {
   return (
-    <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
-      <p className="font-medium">Spotify Premium required for in-browser playback</p>
-      <p className="mt-0.5 text-xs text-amber-200/80">{error}</p>
-      <p className="mt-1 text-xs text-amber-200/70">
-        You can still control playback on other devices (phone, desktop app).
-      </p>
+    <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-4 text-sm text-amber-100">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 text-xl">🎵</span>
+        <div className="flex-1 space-y-1.5">
+          <p className="font-semibold text-amber-100">Spotify Premium is required for in-browser playback</p>
+          <p className="text-xs text-amber-200/80">{error}</p>
+          <p className="text-xs text-amber-200/70">
+            The Spotify Web Playback SDK uses Widevine DRM to stream audio — this only works with a{" "}
+            <a
+              href="https://www.spotify.com/in/premium/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-amber-100"
+            >
+              Spotify Premium
+            </a>{" "}
+            account.
+          </p>
+          <div className="mt-2 rounded-xl border border-amber-400/20 bg-black/20 px-3 py-2 text-xs text-amber-200/80">
+            <p className="font-medium text-amber-100">What you can still do without Premium:</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+              <li>Search tracks, albums, artists</li>
+              <li>Browse and manage your saved library</li>
+              <li>Save songs as EchoSoul memories</li>
+              <li>Control playback on Spotify mobile / desktop app if it&apos;s already open</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -259,15 +314,29 @@ function SpotifyApp({ status }: { status: SpotifyIntegrationStatus }) {
         )}
       </header>
 
+      {/* Scope-missing banner — highest priority, blocks playback entirely */}
+      {sdk.isScopeMissing && (
+        <div className="mb-4">
+          <ScopeMissingBanner />
+        </div>
+      )}
+
       {/* Premium / error banners */}
-      {sdk.isPremiumRequired && sdk.error && (
+      {sdk.isPremiumRequired && sdk.error && !sdk.isScopeMissing && (
         <div className="mb-4">
           <PremiumBanner error={sdk.error} />
         </div>
       )}
-      {sdk.error && !sdk.isPremiumRequired && (
+      {sdk.error && !sdk.isPremiumRequired && !sdk.isScopeMissing && (
         <div className="mb-4 rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
           {sdk.error}
+        </div>
+      )}
+      {/* No active device warning — browser SDK still connecting, no fallback device */}
+      {!sdk.isReady && !apiPlayer.data?.device && !apiPlayer.isLoading && !sdk.isPremiumRequired && !sdk.isScopeMissing && !sdk.error && (
+        <div className="mb-4 rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+          <span className="font-medium">No active device yet.</span> The browser player is still connecting.
+          To play immediately, open Spotify on your phone or desktop — it will appear as an active device.
         </div>
       )}
 
@@ -429,6 +498,8 @@ function NowPlayingCard({
   }
 
   const busy = sdkBusy || play.isPending || pause.isPending || next.isPending || prev.isPending;
+  const _anyControlError = play.error ?? pause.error ?? next.error ?? prev.error ?? seekApi.error;
+  const controlError = _anyControlError instanceof Error ? _anyControlError.message : null;
 
   // ── Empty state ───────────────────────────────────────────────────────────
   if (!track) {
@@ -579,6 +650,11 @@ function NowPlayingCard({
               />
             </div>
           </div>
+          {controlError && (
+            <p className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              {controlError}
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -1036,6 +1112,11 @@ function TrackRow({
       >
         + Memory
       </button>
+      {play.isError && (
+        <span className="ml-1 max-w-[180px] truncate text-[10px] text-amber-300" title={play.error instanceof Error ? play.error.message : "Play failed"}>
+          {play.error instanceof Error ? play.error.message : "Play failed"}
+        </span>
+      )}
     </li>
   );
 }

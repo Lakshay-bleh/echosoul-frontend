@@ -179,6 +179,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Sign out
                 </button>
               </div>
+              {/* Legal micro-footer */}
+              <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+                {[
+                  { href: "/privacy", label: "Privacy" },
+                  { href: "/terms", label: "Terms" },
+                  { href: "/ai-ethics", label: "AI Ethics" },
+                  { href: "/security", label: "Security" },
+                ].map((l) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] text-[var(--es-text-faint)] transition hover:text-[var(--es-text-muted)]"
+                  >
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
             </>
           )}
         </div>

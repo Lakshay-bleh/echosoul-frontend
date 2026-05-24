@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
 type TabKey =
   | "helplines"
@@ -17,7 +17,8 @@ type TabKey =
   | "articles"
   | "apps"
   | "orgs"
-  | "videos";
+  | "videos"
+  | "tools";
 
 const TAB_LIST: { key: TabKey; label: string }[] = [
   { key: "helplines", label: "Helplines" },
@@ -26,6 +27,7 @@ const TAB_LIST: { key: TabKey; label: string }[] = [
   { key: "apps", label: "Apps" },
   { key: "orgs", label: "Organizations" },
   { key: "videos", label: "Videos & Talks" },
+  { key: "tools", label: "Self-care Tools" },
 ];
 
 // ---------- HELPLINES (India) ----------
@@ -155,6 +157,7 @@ type Book = {
   topic: string;
   blurb: string;
   link?: string;
+  amazonIn?: string;
 };
 const BOOKS: Book[] = [
   {
@@ -164,6 +167,7 @@ const BOOKS: Book[] = [
     blurb:
       "A Mumbai family lives with a mother who has bipolar disorder. Tender, funny, devastating; widely read and translated.",
     link: "https://www.penguin.co.in/book/em-and-the-big-hoom/",
+    amazonIn: "https://www.amazon.in/Em-Big-Hoom-Jerry-Pinto/dp/0141392460",
   },
   {
     title: "I Have a Dream",
@@ -171,6 +175,7 @@ const BOOKS: Book[] = [
     topic: "Purpose · Burnout",
     blurb:
       "Twenty Indian social entrepreneurs and what kept them going. A useful read on values when you feel stuck.",
+    amazonIn: "https://www.amazon.in/Have-Dream-Rashmi-Bansal/dp/8190453823",
   },
   {
     title: "The Liar’s Truth",
@@ -178,13 +183,7 @@ const BOOKS: Book[] = [
     topic: "Schizophrenia · Recovery",
     blurb:
       "Indian artist-activist living with schizophrenia documents recovery beyond medication.",
-  },
-  {
-    title: "Anything But Khamosh",
-    author: "Shatrughan Sinha (with Bharathi S. Pradhan)",
-    topic: "Memoir · Resilience",
-    blurb:
-      "Honest memoir touching on grief, addiction, and rebuilding identity.",
+    amazonIn: "https://www.amazon.in/Liars-Truth-Reshma-Valliappan/dp/8195476201",
   },
   {
     title: "Chup: Breaking the Silence About India’s Women",
@@ -192,6 +191,7 @@ const BOOKS: Book[] = [
     topic: "Gender · Conditioning",
     blurb:
       "Why 600 urban Indian women policed themselves into invisibility, and what it takes to come back.",
+    amazonIn: "https://www.amazon.in/Chup-Breaking-Silence-About-Indias/dp/1509894179",
   },
   {
     title: "On the Edge: Mental Health in India",
@@ -199,6 +199,7 @@ const BOOKS: Book[] = [
     topic: "Survey · Stigma",
     blurb:
       "Plain-language collection on the Indian mental-health landscape, schemes, and gaps.",
+    amazonIn: "https://www.amazon.in/s?k=on+the+edge+mental+health+india+penguin",
   },
   {
     title: "The Mind Workout",
@@ -206,6 +207,7 @@ const BOOKS: Book[] = [
     topic: "OCD & anxiety habits",
     blurb:
       "Practical workbook frequently recommended by Indian therapists for anxiety and OCD.",
+    amazonIn: "https://www.amazon.in/Mind-Workout-Mark-Freeman/dp/0349415161",
   },
   {
     title: "Atomic Habits",
@@ -214,6 +216,7 @@ const BOOKS: Book[] = [
     blurb:
       "Tiny systems beat motivation. The most-recommended habit book in Indian college reading lists.",
     link: "https://www.amazon.in/Atomic-Habits-James-Clear/dp/1847941834",
+    amazonIn: "https://www.amazon.in/Atomic-Habits-James-Clear/dp/1847941834",
   },
   {
     title: "The Body Keeps the Score",
@@ -221,6 +224,7 @@ const BOOKS: Book[] = [
     topic: "Trauma · Body",
     blurb:
       "How trauma reshapes body & brain — widely read in Indian therapy circles.",
+    amazonIn: "https://www.amazon.in/Body-Keeps-Score-Healing-Trauma/dp/0143127748",
   },
   {
     title: "Why Has Nobody Told Me This Before?",
@@ -228,6 +232,7 @@ const BOOKS: Book[] = [
     topic: "Everyday tools",
     blurb:
       "Pocket-size CBT-flavoured tools for low mood, panic, comparison and burnout.",
+    amazonIn: "https://www.amazon.in/Why-Has-Nobody-Told-Before/dp/0241529212",
   },
   {
     title: "Don’t Sweat the Small Stuff",
@@ -235,6 +240,7 @@ const BOOKS: Book[] = [
     topic: "Stress · Perspective",
     blurb:
       "Short essays widely translated into Hindi/Marathi for stress relief.",
+    amazonIn: "https://www.amazon.in/Dont-Sweat-Small-Stuff-Its/dp/0786881852",
   },
   {
     title: "The Bhagavad Gita (any modern translation)",
@@ -242,6 +248,15 @@ const BOOKS: Book[] = [
     topic: "Equanimity",
     blurb:
       "If it speaks to you culturally — translations like Easwaran’s are gentle, secular-friendly entry points.",
+    amazonIn: "https://www.amazon.in/Bhagavad-Gita-Eknath-Easwaran/dp/1586380192",
+  },
+  {
+    title: "Feeling Good: The New Mood Therapy",
+    author: "Dr. David D. Burns",
+    topic: "Depression · CBT",
+    blurb:
+      "The most-sold CBT self-help book worldwide — covers cognitive distortions, negative thinking patterns, and practical exercises.",
+    amazonIn: "https://www.amazon.in/Feeling-Good-New-Mood-Therapy/dp/0380810336",
   },
 ];
 
@@ -461,46 +476,52 @@ const ORGS: Org[] = [
 ];
 
 // ---------- VIDEOS ----------
-type Video = { title: string; speaker: string; href: string; blurb: string };
+/** youtubeId: if set, an iframe embed is shown. Otherwise just a link. */
+type Video = { title: string; speaker: string; href: string; blurb: string; youtubeId?: string };
 const VIDEOS: Video[] = [
   {
-    title: "My Choice: Deepika Padukone on living with depression",
-    speaker: "Deepika Padukone (NDTV)",
+    title: "Deepika Padukone on living with depression",
+    speaker: "Deepika Padukone · NDTV",
     href: "https://www.youtube.com/watch?v=Y9KkEmQTJ-A",
+    youtubeId: "Y9KkEmQTJ-A",
     blurb: "Honest first-person account that moved Indian conversation on stigma forward.",
   },
   {
-    title: "What is Mental Health? — NIMHANS public lecture",
-    speaker: "NIMHANS faculty",
-    href: "https://www.youtube.com/@NIMHANSChannel",
-    blurb: "Series of free talks in Hindi, English and Kannada from NIMHANS.",
-  },
-  {
     title: "How to make stress your friend",
-    speaker: "Kelly McGonigal (TED)",
-    href: "https://www.ted.com/talks/kelly_mcgonigal_how_to_make_stress_your_friend",
+    speaker: "Kelly McGonigal · TED",
+    href: "https://www.youtube.com/watch?v=RcGyVTAoXEU",
+    youtubeId: "RcGyVTAoXEU",
     blurb: "Fifteen minutes that genuinely shifts how you read your stress signals.",
   },
   {
-    title: "Vidya Balan on therapy & marriage",
-    speaker: "Vidya Balan / Companion (Curly Tales)",
-    href: "https://www.youtube.com/results?search_query=vidya+balan+therapy",
-    blurb: "Frank conversation in Hindi-English mix on couples therapy and self-worth.",
+    title: "This could be why you're depressed or anxious",
+    speaker: "Johann Hari · TED",
+    href: "https://www.youtube.com/watch?v=-eBUcBfkVCo",
+    youtubeId: "-eBUcBfkVCo",
+    blurb: "Explores the social and environmental roots of depression — widely shared in India.",
   },
   {
-    title: "Inside Out — Disney/Pixar (film)",
-    speaker: "Pixar",
-    href: "https://www.imdb.com/title/tt2096673/",
-    blurb: "Watch with kids/teens — single best primer on emotions in any language.",
+    title: "The power of vulnerability",
+    speaker: "Brené Brown · TED",
+    href: "https://www.youtube.com/watch?v=iCvmsMzlF7o",
+    youtubeId: "iCvmsMzlF7o",
+    blurb: "On shame, connection, and why opening up is a strength, not a weakness.",
   },
   {
-    title: "Sadhguru — Why do we feel anxious?",
-    speaker: "Isha Foundation",
-    href: "https://www.youtube.com/@sadhguru",
-    blurb: "If a yogic frame helps you, his short clips are accessible starting points.",
+    title: "Sadhguru — What is mental health really?",
+    speaker: "Sadhguru · Isha Foundation",
+    href: "https://www.youtube.com/watch?v=AuRDNLPZsHw",
+    youtubeId: "AuRDNLPZsHw",
+    blurb: "If a yogic frame helps you — accessible, culturally resonant short talk.",
   },
   {
-    title: "The Seen & The Unseen — episodes on mental health",
+    title: "What is Mental Health? — NIMHANS public lectures",
+    speaker: "NIMHANS faculty",
+    href: "https://www.youtube.com/@NIMHANSChannel",
+    blurb: "Series of free talks in Hindi, English and Kannada. No embed — visit channel.",
+  },
+  {
+    title: "The Seen & The Unseen — mental health episodes",
     speaker: "Amit Varma (podcast)",
     href: "https://seenunseen.in/",
     blurb: "Long-form conversations with Indian psychiatrists, sociologists, writers.",
@@ -606,11 +627,28 @@ function BooksPanel({ q }: { q: string }) {
           <h3 className="mt-1 text-base font-semibold text-[var(--es-text)]">{b.title}</h3>
           <p className="mt-0.5 text-xs text-[var(--es-text-soft)]">{b.author}</p>
           <p className="mt-2 text-sm leading-relaxed text-[var(--es-text-soft)]">{b.blurb}</p>
-          {b.link ? (
-            <p className="mt-2 text-xs">
-              <ExternalLink href={b.link}>Find a copy</ExternalLink>
-            </p>
-          ) : null}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {b.amazonIn ? (
+              <a
+                href={b.amazonIn}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-3 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/20"
+              >
+                Buy on Amazon.in ↗
+              </a>
+            ) : null}
+            {b.link && b.link !== b.amazonIn ? (
+              <a
+                href={b.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--es-border)] bg-white/5 px-3 py-1 text-[11px] text-[var(--es-text-muted)] hover:text-[var(--es-text)]"
+              >
+                Publisher ↗
+              </a>
+            ) : null}
+          </div>
         </article>
       ))}
     </div>
@@ -708,19 +746,213 @@ function VideosPanel({ q }: { q: string }) {
     );
   }, [q]);
   return (
-    <ul className="space-y-3">
+    <div className="space-y-6">
       {filtered.map((v) => (
-        <li key={v.href} className="es-card rounded-2xl p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--es-text-muted)]">
-            {v.speaker}
-          </p>
-          <h3 className="mt-1 text-sm font-semibold text-[var(--es-text)]">
-            <ExternalLink href={v.href}>{v.title}</ExternalLink>
-          </h3>
-          <p className="mt-1 text-sm text-[var(--es-text-soft)]">{v.blurb}</p>
-        </li>
+        <article key={v.href} className="es-card overflow-hidden rounded-2xl">
+          {v.youtubeId ? (
+            <div className="relative w-full" style={{ paddingBottom: "56.25%" }}>
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${v.youtubeId}?rel=0&modestbranding=1`}
+                title={v.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                loading="lazy"
+                className="absolute inset-0 h-full w-full"
+              />
+            </div>
+          ) : null}
+          <div className="p-4">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--es-text-muted)]">
+              {v.speaker}
+            </p>
+            <h3 className="mt-1 text-sm font-semibold text-[var(--es-text)]">
+              {v.youtubeId ? (
+                <ExternalLink href={v.href}>{v.title} ↗</ExternalLink>
+              ) : (
+                <ExternalLink href={v.href}>{v.title}</ExternalLink>
+              )}
+            </h3>
+            <p className="mt-1 text-sm text-[var(--es-text-soft)]">{v.blurb}</p>
+          </div>
+        </article>
       ))}
-    </ul>
+    </div>
+  );
+}
+
+// ---------- Self-care Tools ----------
+type BreathPhase = "inhale" | "hold-in" | "exhale" | "hold-out" | "idle";
+const BREATH_LABEL: Record<BreathPhase, string> = {
+  inhale: "Breathe in…",
+  "hold-in": "Hold…",
+  exhale: "Breathe out…",
+  "hold-out": "Hold…",
+  idle: "Press Start",
+};
+
+function ToolsPanel() {
+  const [breathPhase, setBreathPhase] = useState<BreathPhase>("idle");
+  const [breathCount, setBreathCount] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [groundStep, setGroundStep] = useState(0);
+  const GROUND_STEPS = [
+    { n: 5, sense: "things you can SEE", icon: "👁️" },
+    { n: 4, sense: "things you can TOUCH", icon: "🤚" },
+    { n: 3, sense: "things you can HEAR", icon: "👂" },
+    { n: 2, sense: "things you can SMELL", icon: "👃" },
+    { n: 1, sense: "thing you can TASTE", icon: "👅" },
+  ];
+
+  function startBreath() {
+    if (breathPhase !== "idle") {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setBreathPhase("idle");
+      setBreathCount(0);
+      return;
+    }
+    let count = 0;
+    function cycle(phase: BreathPhase, dur: number, next: () => void) {
+      setBreathPhase(phase);
+      timerRef.current = setTimeout(next, dur * 1000);
+    }
+    function run() {
+      cycle("inhale", 4, () =>
+        cycle("hold-in", 7, () =>
+          cycle("exhale", 8, () => {
+            count += 1;
+            setBreathCount(count);
+            if (count < 4) run();
+            else setBreathPhase("idle");
+          }),
+        ),
+      );
+    }
+    run();
+  }
+
+  const phaseProgress: Record<BreathPhase, number> = {
+    idle: 0, inhale: 100, "hold-in": 100, exhale: 0, "hold-out": 0,
+  };
+  const phaseDur: Record<BreathPhase, number> = {
+    idle: 0, inhale: 4, "hold-in": 7, exhale: 8, "hold-out": 4,
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* 4-7-8 Breathing */}
+      <section className="es-card rounded-2xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--es-text-muted)]">Breathing · 4-7-8 Technique</p>
+        <h3 className="mt-1 text-base font-semibold text-[var(--es-text)]">Calm your nervous system in 4 cycles</h3>
+        <p className="mt-1 text-sm text-[var(--es-text-soft)]">
+          Inhale 4 s → hold 7 s → exhale 8 s. Activates the parasympathetic system (rest-and-digest).
+          Recommended by AIIMS for pre-exam anxiety.
+        </p>
+        <div className="mt-5 flex flex-col items-center gap-4">
+          <div className="relative flex h-36 w-36 items-center justify-center">
+            <svg viewBox="0 0 120 120" className="absolute inset-0 h-full w-full -rotate-90">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="8" />
+              <circle
+                cx="60" cy="60" r="52" fill="none"
+                stroke="url(#breathGrad)" strokeWidth="8" strokeLinecap="round"
+                strokeDasharray={`${2 * Math.PI * 52}`}
+                strokeDashoffset={`${2 * Math.PI * 52 * (1 - phaseProgress[breathPhase] / 100)}`}
+                style={{ transition: breathPhase !== "idle" ? `stroke-dashoffset ${phaseDur[breathPhase]}s linear` : "none" }}
+              />
+              <defs>
+                <linearGradient id="breathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#f43f5e" />
+                  <stop offset="100%" stopColor="#8b5cf6" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div className="text-center">
+              <p className="text-sm font-semibold text-[var(--es-text)]">{BREATH_LABEL[breathPhase]}</p>
+              {breathCount > 0 && <p className="text-xs text-[var(--es-text-muted)]">{breathCount}/4</p>}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={startBreath}
+            className={`rounded-full px-6 py-2.5 text-sm font-semibold transition ${breathPhase === "idle" ? "bg-gradient-to-r from-rose-500 to-violet-600 text-white shadow-lg hover:opacity-90" : "border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"}`}
+          >
+            {breathPhase === "idle" ? (breathCount >= 4 ? "Restart" : "Start breathing") : "Stop"}
+          </button>
+        </div>
+      </section>
+
+      {/* 5-4-3-2-1 Grounding */}
+      <section className="es-card rounded-2xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--es-text-muted)]">Grounding · 5-4-3-2-1 Technique</p>
+        <h3 className="mt-1 text-base font-semibold text-[var(--es-text)]">Anchor yourself in the present moment</h3>
+        <p className="mt-1 text-sm text-[var(--es-text-soft)]">
+          Interrupts anxiety spirals by engaging all five senses. Tap through each step.
+        </p>
+        <div className="mt-4 space-y-2">
+          {GROUND_STEPS.map((s, i) => (
+            <button
+              key={s.sense}
+              type="button"
+              onClick={() => setGroundStep(i === groundStep ? -1 : i)}
+              className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${
+                groundStep === i
+                  ? "border-violet-500/40 bg-violet-500/10 text-[var(--es-text)]"
+                  : "border-[var(--es-border)] bg-white/[0.03] text-[var(--es-text-soft)] hover:bg-white/5"
+              }`}
+            >
+              <span className="text-xl">{s.icon}</span>
+              <span>
+                <span className="font-semibold text-[var(--es-text)]">{s.n} </span>
+                {s.sense}
+              </span>
+            </button>
+          ))}
+        </div>
+        {groundStep >= 0 && (
+          <div className="mt-3 rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-3 text-sm text-violet-200">
+            Look around and name <strong>{GROUND_STEPS[groundStep].n}</strong> {GROUND_STEPS[groundStep].sense.toLowerCase()}.
+            Take your time — there is no rush.
+          </div>
+        )}
+      </section>
+
+      {/* Progressive Muscle Relaxation */}
+      <section className="es-card rounded-2xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--es-text-muted)]">Body scan · Quick PMR</p>
+        <h3 className="mt-1 text-base font-semibold text-[var(--es-text)]">Progressive Muscle Relaxation — 5 minutes</h3>
+        <p className="mt-1 text-sm text-[var(--es-text-soft)]">
+          Tense each muscle group for 5 seconds, then release for 30 seconds. Start from feet, work upward.
+          Proven to reduce cortisol and improve sleep quality.
+        </p>
+        <ul className="mt-4 space-y-2 text-sm text-[var(--es-text-soft)]">
+          {["Feet & toes", "Calves & shins", "Thighs", "Stomach & lower back", "Hands & forearms", "Shoulders (shrug up to ears)", "Face (scrunch then release)"].map((m) => (
+            <li key={m} className="flex items-center gap-2">
+              <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--es-accent)]" />
+              {m}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Thought record */}
+      <section className="es-card rounded-2xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--es-text-muted)]">CBT · Thought record</p>
+        <h3 className="mt-1 text-base font-semibold text-[var(--es-text)]">Challenge negative thoughts in writing</h3>
+        <p className="mt-2 text-sm text-[var(--es-text-soft)]">
+          When a difficult thought appears, write it down and ask yourself:
+        </p>
+        <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[var(--es-text-soft)]">
+          <li>What is the thought? (Write it exactly)</li>
+          <li>What emotion does it trigger, and how strong (0–10)?</li>
+          <li>What evidence supports this thought?</li>
+          <li>What evidence goes <em>against</em> it?</li>
+          <li>What would you tell a friend who had this thought?</li>
+          <li>Write a more balanced thought. Re-rate the emotion.</li>
+        </ol>
+        <p className="mt-3 text-xs text-[var(--es-text-muted)]">
+          Tip: use the Journal tab in EchoSoul to record thoughts and moods over time.
+        </p>
+      </section>
+    </div>
   );
 }
 
@@ -785,6 +1017,7 @@ function ResourcesHubInner() {
         {tab === "apps" ? <AppsPanel q={q} /> : null}
         {tab === "orgs" ? <OrgsPanel q={q} /> : null}
         {tab === "videos" ? <VideosPanel q={q} /> : null}
+        {tab === "tools" ? <ToolsPanel /> : null}
       </div>
 
       <p className="text-center text-[11px] text-[var(--es-text-faint)]">

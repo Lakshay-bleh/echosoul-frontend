@@ -14,6 +14,7 @@ export interface VoiceDirections {
   rate: number;
   pitch: number;
   lang: string;
+  voiceGender?: "male" | "female" | "neutral";
   emotion: string;
   reasoning: string;
 }
@@ -61,17 +62,57 @@ export function usePersonaVoice(personaId: string | null) {
     utterance.pitch = Math.max(0.5, Math.min(1.5, directions.pitch ?? 1.0));
     utterance.lang = directions.lang ?? "en-US";
 
-    // Try to find a voice matching the requested language
+    // Gender-aware voice selection
     const voices = window.speechSynthesis.getVoices();
     if (voices.length > 0) {
-      const langPrefix = (directions.lang ?? "en").split("-")[0].toLowerCase();
-      const exactMatch = voices.find(
-        (v) => v.lang.toLowerCase() === (directions.lang ?? "").toLowerCase(),
-      );
-      const prefixMatch = voices.find((v) =>
-        v.lang.toLowerCase().startsWith(langPrefix),
-      );
-      const chosen = exactMatch ?? prefixMatch ?? null;
+      const targetLang = (directions.lang ?? "en-US").toLowerCase();
+      const langPrefix = targetLang.split("-")[0];
+      const genderHint = (directions.voiceGender ?? "neutral").toLowerCase();
+
+      // Keywords associated with each gender in browser voice names
+      const MALE_KEYWORDS = [
+        "male", "man", "guy", "david", "james", "daniel", "george", "alex",
+        "thomas", "mark", "gordon", "lee", "rishi", "aaron", "fred", "bruce",
+        "ralph", "junior", "tom", "eric", "paul", "richard", "carlos",
+      ];
+      const FEMALE_KEYWORDS = [
+        "female", "woman", "girl", "samantha", "victoria", "karen", "alice",
+        "susan", "moira", "tessa", "zira", "hazel", "fiona", "allison", "ava",
+        "nora", "heather", "siri", "cortana", "zosia", "lekha", "veena",
+        "raveena", "heera", "neha", "priya", "sangeeta",
+      ];
+
+      function scoreVoice(v: SpeechSynthesisVoice): number {
+        let score = 0;
+        const vLang = v.lang.toLowerCase();
+        const vName = v.name.toLowerCase();
+
+        // Language match (highest priority)
+        if (vLang === targetLang) score += 10;
+        else if (vLang.startsWith(langPrefix + "-")) score += 5;
+        else if (vLang.startsWith(langPrefix)) score += 3;
+
+        // Gender match
+        if (genderHint !== "neutral") {
+          const keywords = genderHint === "male" ? MALE_KEYWORDS : FEMALE_KEYWORDS;
+          if (keywords.some((k) => vName.includes(k))) score += 6;
+          // Penalise opposite gender
+          const opposite = genderHint === "male" ? FEMALE_KEYWORDS : MALE_KEYWORDS;
+          if (opposite.some((k) => vName.includes(k))) score -= 4;
+        }
+
+        // Prefer local (offline) voices — lower latency
+        if (v.localService) score += 1;
+
+        return score;
+      }
+
+      const scored = voices
+        .map((v) => ({ v, s: scoreVoice(v) }))
+        .filter(({ s }) => s > 0)
+        .sort((a, b) => b.s - a.s);
+
+      const chosen = scored[0]?.v ?? null;
       if (chosen) utterance.voice = chosen;
     }
 

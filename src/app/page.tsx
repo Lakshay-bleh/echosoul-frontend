@@ -313,10 +313,15 @@ export default function HomePage() {
           <p className="text-xs text-[var(--es-text-faint)]">
             © {new Date().getFullYear()} EchoSoul. All rights reserved.
           </p>
-          <div className="flex items-center gap-5 text-xs text-[var(--es-text-muted)]">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--es-text-muted)]">
             <Link href="/pricing" className="hover:text-[var(--es-text-soft)]">Pricing</Link>
             <Link href="/login" className="hover:text-[var(--es-text-soft)]">Sign in</Link>
             <Link href="/sign-up" className="hover:text-[var(--es-text-soft)]">Register</Link>
+            <span className="text-[var(--es-border)]">·</span>
+            <Link href="/privacy" className="hover:text-[var(--es-text-soft)]">Privacy</Link>
+            <Link href="/terms" className="hover:text-[var(--es-text-soft)]">Terms</Link>
+            <Link href="/ai-ethics" className="hover:text-[var(--es-text-soft)]">AI Ethics</Link>
+            <Link href="/security" className="hover:text-[var(--es-text-soft)]">Security</Link>
           </div>
         </div>
       </footer>
