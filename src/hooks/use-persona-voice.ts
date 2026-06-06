@@ -109,6 +109,9 @@ export function usePersonaVoice(personaId: string | null): UsePersonaVoiceReturn
         return;
       }
 
+      // Set ref immediately to prevent concurrent speak calls during async fetch
+      speakingRef.current = true;
+
       setLoadingId(messageId);
 
       // ── Fetch voice directions from backend ──────────────────────────────
@@ -143,7 +146,7 @@ export function usePersonaVoice(personaId: string | null): UsePersonaVoiceReturn
       const emotion   = directions?.emotion     ?? "neutral";
       const overlay   = directions?.modulationOverlay ?? null;
 
-      if (!spokenText.trim()) return; // nothing to say
+      if (!spokenText.trim()) { speakingRef.current = false; return; } // nothing to say
 
       // Update emotion indicator
       setEmotionState({ emotion, colors: emotionColor(emotion) });
@@ -155,7 +158,7 @@ export function usePersonaVoice(personaId: string | null): UsePersonaVoiceReturn
 
       const pauseDensity = overlay?.pauseDensity ?? 0.25;
       const processedText = preprocessSpokenText(spokenText, pauseDensity);
-      if (!processedText.trim()) return;
+      if (!processedText.trim()) { speakingRef.current = false; return; }
 
       // ── Chrome fix: cancel any stuck synthesis + resume if paused ────────
       window.speechSynthesis.cancel();

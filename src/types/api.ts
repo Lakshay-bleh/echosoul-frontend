@@ -276,6 +276,7 @@ export type ChatReply = {
   conversationId: string;
   /** Backend sets true when the user message matched crisis / self-harm patterns. */
   crisisDetected?: boolean;
+  memoryIds?: string[]; // memory chunk IDs used in this reply (for explainable retrieval)
 };
 
 export type UserMemoryType =
@@ -764,4 +765,46 @@ export type VisualHistoryItem = {
 export type VisualReferencesPreview = {
   references: VisualReferenceInfo[];
   hasReferences: boolean;
+};
+
+export type TimelineBucket = {
+  label: string;
+  entries: Array<{
+    id: string;
+    kind: string;
+    content: string;
+    subject: string | null;
+    date: string;
+    importance: number;
+    emotionalValence: number | null;
+  }>;
+};
+
+export type MemoryTimeline = {
+  buckets: TimelineBucket[];
+};
+
+export type ContradictionPair = {
+  entryAId: string;
+  entryAContent: string;
+  entryBId: string;
+  entryBContent: string;
+  reason: string;
+};
+
+export type ContradictionResult = {
+  personaId: string;
+  contradictions: ContradictionPair[];
+  count: number;
+};
+
+export type EvalMetrics = {
+  personaId: string;
+  windowDays: number;
+  sessionCount: number;
+  totalMessages: number;
+  avgMessagesPerSession: number;
+  avgResponseLatencyMs: number | null;
+  voiceFeedbackScore: number | null;
+  voiceFeedbackTotal: number;
 };

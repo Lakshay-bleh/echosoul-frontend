@@ -679,6 +679,8 @@ export default function ChatPage() {
   const [showCrisisBanner, setShowCrisisBanner] = useState(false);
   // Inline delete-thread confirmation
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Explainable retrieval — memory IDs used in the last reply
+  const [lastMemoryIds, setLastMemoryIds] = useState<string[]>([]);
   // Voice input
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -859,6 +861,11 @@ export default function ChatPage() {
       track("chat_reply_received", { conversationId });
       if (_data.reply.crisisDetected) {
         setShowCrisisBanner(true);
+      }
+      if (_data.reply.memoryIds && _data.reply.memoryIds.length > 0) {
+        setLastMemoryIds(_data.reply.memoryIds);
+      } else {
+        setLastMemoryIds([]);
       }
       await qc.invalidateQueries({ queryKey: msgKey });
       // Refresh the conversation so auto-generated title appears.
@@ -1407,7 +1414,7 @@ export default function ChatPage() {
           </Link>
           <button
             type="button"
-            onClick={() => setShowMenu((s) => !s)}
+            onClick={() => { setShowMenu((s) => !s); setConfirmDelete(false); }}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--es-border)] bg-white/5 text-[var(--es-text-soft)] hover:border-[var(--es-border-accent)]"
             aria-label="Thread menu"
           >
@@ -1416,7 +1423,7 @@ export default function ChatPage() {
           {showMenu ? (
             <div
               className="es-card-strong absolute right-0 top-11 z-30 w-56 rounded-xl py-1 text-sm shadow-xl"
-              onMouseLeave={() => setShowMenu(false)}
+              onMouseLeave={() => { setShowMenu(false); setConfirmDelete(false); }}
             >
               <button
                 type="button"
@@ -1619,6 +1626,12 @@ export default function ChatPage() {
           {genCards.map((card) => (
             <GenCardBubble key={card.localId} card={card} />
           ))}
+          {lastMemoryIds.length > 0 ? (
+            <div className="pl-11 flex items-center gap-1.5 text-[10px] text-violet-400/60">
+              <span>💡</span>
+              <span>Built from {lastMemoryIds.length} memor{lastMemoryIds.length === 1 ? 'y' : 'ies'} in your archive</span>
+            </div>
+          ) : null}
           {sendMutation.isPending ||
           resendMutation.isPending ||
           retryMutation.isPending ? (
