@@ -20,6 +20,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { apiJson, friendlyApiError } from "@/lib/api";
+import { ContradictionAlert } from "@/components/contradiction-alert";
 import type {
   Persona,
   PersonaEmotionalProfile,
@@ -301,6 +302,8 @@ function MemoriesTab({ personaId }: { personaId: string }) {
           </button>
         </div>
       </div>
+
+      <ContradictionAlert personaId={personaId} />
 
       {/* Filter */}
       <div className="flex flex-wrap gap-2">

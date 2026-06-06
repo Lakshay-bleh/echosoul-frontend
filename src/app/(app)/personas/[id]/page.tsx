@@ -175,6 +175,12 @@ export default function PersonaHubPage() {
               >
                 Memories
               </Link>
+              <Link
+                href={`/memories/timeline?personaId=${encodeURIComponent(personaId)}`}
+                className="es-btn-ghost rounded-full px-4 py-2 text-xs font-medium"
+              >
+                &#x1F4C5; Timeline
+              </Link>
               <button
                 type="button"
                 onClick={() => setShowVoiceStudio((v) => !v)}

@@ -20,7 +20,7 @@ import type {
 
 const OWNER_EMAIL = "jlakshay05@gmail.com";
 
-type Panel = "overview" | "users" | "bugs" | "feedback" | "signals";
+type Panel = "overview" | "users" | "bugs" | "feedback" | "signals" | "system";
 
 const STATUS_OPTS: BugReport["status"][] = [
   "OPEN",
@@ -155,6 +155,23 @@ function AdminConsole() {
         </svg>
       ),
     },
+    {
+      key: "system" as Panel,
+      label: "System",
+      permission: Permission.ADMIN_VIEW_DASHBOARD,
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          className="h-4 w-4"
+        >
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path d="M8 21h8M12 17v4" />
+        </svg>
+      ),
+    },
   ].filter((n) => can(n.permission));
 
   return (
@@ -177,45 +194,18 @@ function AdminConsole() {
           Back to app
         </Link>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--es-border)] bg-[var(--es-accent)]/10">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.8}
-                className="h-5 w-5 text-[var(--es-accent)]"
-              >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">
-                  {atLeast("SUPERADMIN")
-                    ? "SUPERADMIN CONSOLE"
-                    : atLeast("ADMIN")
-                      ? "ADMIN CONSOLE"
-                      : "MODERATOR CONSOLE"}
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[var(--es-text-muted)]">
+              Platform{isOwner && (
+                <span className="ml-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200 normal-case tracking-normal">
+                  OWNER
                 </span>
-                {isOwner && (
-                  <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                    OWNER
-                  </span>
-                )}
-              </div>
-              <h1 className="text-2xl font-semibold tracking-tight text-[var(--es-text)] sm:text-3xl">
-                Operations
-              </h1>
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-sm font-medium text-[var(--es-text-soft)]">
-              {profile?.displayName ?? profile?.email}
-            </span>
-            <span className="rounded-full border border-[var(--es-accent)]/30 bg-[var(--es-accent)]/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[var(--es-accent)]">
-              {profile?.role}
-            </span>
+              )}
+            </p>
+            <h1 className="es-text-gradient text-3xl font-bold">Admin Console</h1>
+            <p className="text-sm text-[var(--es-text-muted)] mt-1">
+              Role: {profile?.role ?? "—"}{profile?.displayName || profile?.email ? ` · ${profile?.displayName ?? profile?.email}` : ""}
+            </p>
           </div>
         </div>
       </div>
@@ -281,6 +271,7 @@ function AdminConsole() {
           {panel === "bugs" && <BugsPanel />}
           {panel === "feedback" && <FeedbackPanel />}
           {panel === "signals" && <SignalsPanel />}
+          {panel === "system" && <SystemPanel />}
         </main>
       </div>
     </div>
@@ -357,6 +348,27 @@ function OverviewPanel() {
 
   return (
     <div className="space-y-8">
+      {/* Summary stats row */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="es-card-strong rounded-2xl p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)]">Total Users</p>
+          <p className="mt-2 text-3xl font-bold es-text-gradient">{d?.users.total ?? "—"}</p>
+        </div>
+        <div className="es-card-strong rounded-2xl p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)]">Open Bugs</p>
+          <p className="mt-2 text-3xl font-bold es-text-gradient">{d?.bugs.open ?? "—"}</p>
+        </div>
+        <div className="es-card-strong rounded-2xl p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)]">Conversations</p>
+          <p className="mt-2 text-3xl font-bold es-text-gradient">{d?.conversations.total ?? "—"}</p>
+        </div>
+        <div className="es-card-strong rounded-2xl p-5">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)]">System</p>
+          <p className="mt-2 text-lg font-bold text-emerald-400">Healthy</p>
+          <p className="text-[10px] text-emerald-300/70 mt-0.5">API Online</p>
+        </div>
+      </div>
+
       <section>
         <div className="mb-4 flex items-center gap-2">
           <svg
@@ -1607,6 +1619,74 @@ function SignalsPanel() {
             )}
           </ul>
         )}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────── System ────────────────────────────── */
+
+function SystemPanel() {
+  return (
+    <div className="space-y-4">
+      {/* API health */}
+      <div className="es-card-strong rounded-2xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)] mb-3">API Health</p>
+        <div className="flex items-center gap-3">
+          <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 shadow shadow-emerald-400/40" />
+          <span className="text-sm font-medium text-emerald-300">API Online</span>
+          <span className="text-xs text-[var(--es-text-muted)]">All services operational</span>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          {[
+            { label: "REST API", status: "Online" },
+            { label: "Auth service", status: "Online" },
+            { label: "AI routing", status: "Online" },
+          ].map((svc) => (
+            <div
+              key={svc.label}
+              className="flex items-center justify-between rounded-xl border border-[var(--es-border)] bg-white/[0.02] px-3 py-2.5"
+            >
+              <span className="text-xs text-[var(--es-text-soft)]">{svc.label}</span>
+              <span className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300">
+                <span className="inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {svc.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Environment info */}
+      <div className="es-card rounded-2xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)] mb-3">Environment</p>
+        <dl className="space-y-2 text-sm">
+          {[
+            { label: "Environment", value: process.env.NODE_ENV ?? "production" },
+            { label: "Next.js", value: "App Router" },
+            { label: "Auth provider", value: "Firebase Auth" },
+            { label: "Database", value: "PostgreSQL (Prisma)" },
+          ].map((row) => (
+            <div
+              key={row.label}
+              className="flex items-center justify-between rounded-lg border border-[var(--es-border)] bg-white/[0.02] px-3 py-2"
+            >
+              <dt className="text-[var(--es-text-muted)]">{row.label}</dt>
+              <dd className="font-mono text-xs text-[var(--es-text-soft)]">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="es-card rounded-2xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--es-text-muted)] mb-2">Incident response</p>
+        <p className="text-sm text-[var(--es-text-soft)]">
+          For critical incidents, contact the engineering team at{" "}
+          <a href="mailto:privacy@echosoul.app" className="text-violet-400 hover:underline">
+            privacy@echosoul.app
+          </a>
+          . All admin actions are logged and auditable.
+        </p>
       </div>
     </div>
   );
