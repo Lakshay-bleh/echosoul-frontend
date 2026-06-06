@@ -300,6 +300,8 @@ export default function EditPersonaPage() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["persona", id, uid] });
       void qc.invalidateQueries({ queryKey: ["personas"] });
+      void qc.invalidateQueries({ queryKey: ["conversation"] });
+      void qc.invalidateQueries({ queryKey: ["conversations"] });
       setOkFlash("Saved.");
       setTimeout(() => setOkFlash(null), 2400);
     },

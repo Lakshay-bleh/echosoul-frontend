@@ -1,7 +1,7 @@
 /**
  * Authenticated app chrome — collapsible sidebar rail (w-64 ↔ w-[60px]).
  * Collapse state persisted to localStorage. Fixed left rail on md+.
- * Mobile: sticky header with scrollable nav chips.
+ * Mobile: sticky header with hamburger → full-height overlay drawer.
  */
 "use client";
 
@@ -23,6 +23,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     usePersonalization();
 
   const { open: openUpgrade } = useUpgradeModal();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -80,11 +82,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : null}
       <AppearancePatternOverlay pattern={appearancePattern} />
 
-      {/* ── Desktop rail ── */}
+      {/* ── Mobile drawer backdrop ── */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      {/* ── Sidebar (desktop rail + mobile drawer) ── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden h-screen flex-col border-r border-[var(--es-border)] bg-[var(--es-bg-2)]/80 backdrop-blur-xl transition-[width] duration-300 ease-in-out md:flex ${
-          collapsed ? "w-[60px]" : "w-64"
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r border-[var(--es-border)] bg-[var(--es-bg-2)]/80 backdrop-blur-xl transition-[width,transform] duration-300 ease-in-out
+          md:translate-x-0 md:z-30
+          ${mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
+          ${collapsed ? "w-[60px]" : "w-64"}
+        `}
       >
         {/* Collapse toggle button */}
         <button
@@ -131,6 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={href}
                     href={href}
                     title={title}
+                    onClick={() => setMobileOpen(false)}
                     className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
                       active
                         ? "bg-[var(--es-accent-soft)] text-[var(--es-accent-hover)]"
@@ -221,6 +234,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile header */}
         <header className="sticky top-0 z-20 border-b border-[var(--es-border)] bg-[var(--es-bg-2)]/90 backdrop-blur-md md:hidden">
           <div className="flex items-center justify-between gap-2 px-4 py-3">
+            {/* Hamburger — opens mobile sidebar drawer */}
+            <button
+              type="button"
+              aria-label="Open navigation"
+              onClick={() => setMobileOpen(true)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--es-text-muted)] transition hover:bg-white/5 hover:text-[var(--es-text)]"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+                <path d="M3 6h18M3 12h18M3 18h18" />
+              </svg>
+            </button>
             <Link href="/dashboard" className="flex items-center gap-2">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--es-accent)]">
                 <svg className="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

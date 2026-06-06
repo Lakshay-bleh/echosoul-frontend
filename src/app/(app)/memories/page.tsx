@@ -395,7 +395,7 @@ function MemoriesPageContent() {
         ) : null}
 
         {mainTab === "library" && memoriesQuery.isLoading ? (
-          <div className="grid grid-cols-3 gap-px sm:grid-cols-4 md:grid-cols-5">
+          <div className="grid grid-cols-1 gap-px sm:grid-cols-2 md:grid-cols-3">
             {Array.from({ length: 18 }).map((_, i) => (
               <div key={i} className="aspect-square animate-pulse bg-white/5" />
             ))}
@@ -528,7 +528,7 @@ export default function MemoriesPage() {
       fallback={
         <div className="space-y-4">
           <div className="h-24 animate-pulse rounded-2xl border border-[var(--es-border)] bg-white/[0.03]" />
-          <div className="grid grid-cols-3 gap-px sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-px sm:grid-cols-2 md:grid-cols-3">
             {Array.from({ length: 12 }).map((_, i) => (
               <div key={i} className="aspect-square animate-pulse bg-white/5" />
             ))}

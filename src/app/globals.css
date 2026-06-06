@@ -462,6 +462,48 @@ img, video, svg { max-width: 100%; display: block; }
    13. UTILITIES
    ───────────────────────────────────────────────────────────── */
 
+/* Range input styling (used by voice-profile-editor) */
+.es-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+.es-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #a855f7;
+  cursor: pointer;
+  border: 2px solid rgba(255,255,255,0.2);
+}
+.es-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #a855f7;
+  cursor: pointer;
+  border: 2px solid rgba(255,255,255,0.2);
+}
+
+/* Responsive container helpers */
+.es-page-container {
+  @apply mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8;
+}
+
+/* Safe touch targets */
+.es-touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+
+
 /* Chat quiet-mode — softens chrome to keep focus on words */
 [data-quiet="1"] .es-fade-up > .my-3 { display: none; }
 

@@ -439,14 +439,14 @@ export default function CommunitiesPage() {
         <aside className="space-y-3 lg:sticky lg:top-44 lg:self-start">
           <div className="es-card rounded-2xl p-4">
             <p className="text-[10px] font-semibold tracking-[0.25em] text-[var(--es-text-muted)]">SPACES</p>
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-2 grid grid-cols-2 gap-1.5 lg:grid-cols-3 lg:gap-2">
               {SPACES.map((s) => (
                 <li key={s.key}>
-                  <button type="button" onClick={() => setActiveSpace(s.key)} className={`flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-white/5 ${activeSpace === s.key ? "bg-white/5" : ""}`}>
-                    <span aria-hidden className="grid h-6 w-6 place-items-center rounded-md border border-[var(--es-border)] bg-white/5 text-[10px] font-semibold uppercase text-[var(--es-text-muted)]">{s.label.slice(0,1)}</span>
+                  <button type="button" onClick={() => setActiveSpace(s.key)} className={`flex w-full items-start gap-2 rounded-xl px-2 py-2 text-left transition hover:bg-white/5 ${activeSpace === s.key ? "bg-white/5" : ""}`}>
+                    <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-[var(--es-border)] bg-white/5 text-[10px] font-semibold uppercase text-[var(--es-text-muted)]">{s.label.slice(0,1)}</span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-medium text-[var(--es-text)]">{s.label}</span>
-                      <span className="block text-[11px] text-[var(--es-text-muted)]">{s.blurb}</span>
+                      <span className="block truncate text-sm font-medium text-[var(--es-text)]">{s.label}</span>
+                      <span className="hidden truncate text-[11px] text-[var(--es-text-muted)] lg:block">{s.blurb}</span>
                     </span>
                   </button>
                 </li>

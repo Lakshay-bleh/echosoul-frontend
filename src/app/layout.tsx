@@ -28,7 +28,9 @@ export const metadata: Metadata = {
   // icon.tsx / apple-icon.tsx in this directory are auto-picked by Next.js
   // Keep .ico fallback for very old browsers
   icons: {
-    icon: { url: "/favicon.ico", sizes: "any" },
+    icon: '/favicon.svg',
+    shortcut: '/favicon.svg',
+    apple: '/favicon.svg',
   },
   manifest: "/manifest.webmanifest",
   openGraph: {
