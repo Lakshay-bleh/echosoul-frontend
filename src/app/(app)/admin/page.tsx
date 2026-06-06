@@ -54,7 +54,7 @@ export default function AdminPage() {
 }
 
 function AdminConsole() {
-  const { profile, can, atLeast } = useRbac();
+  const { profile, can } = useRbac();
   const [panel, setPanel] = useState<Panel>("overview");
 
   const isOwner = profile?.email?.toLowerCase() === OWNER_EMAIL;
