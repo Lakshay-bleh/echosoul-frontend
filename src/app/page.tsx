@@ -127,20 +127,6 @@ export default function HomePage() {
             <p className="mt-5 text-xs text-[var(--es-text-muted)]">
               No credit card required. Free to get started.
             </p>
-
-            {/* social proof avatars */}
-            <div className="mt-10 flex items-center gap-3">
-              <div className="flex -space-x-2">
-                {["from-violet-400 to-fuchsia-500", "from-rose-400 to-pink-500", "from-amber-400 to-orange-500", "from-teal-400 to-cyan-500"].map((g, i) => (
-                  <div key={i} className={`flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${g} ring-2 ring-[var(--es-bg)] text-xs font-bold text-white`}>
-                    {["A","R","S","M"][i]}
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-[var(--es-text-muted)]">
-                Joined by <span className="font-semibold text-[var(--es-text-soft)]">12,000+</span> people preserving their memories
-              </p>
-            </div>
           </div>
         </div>
 
